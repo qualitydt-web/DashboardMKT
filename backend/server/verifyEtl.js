@@ -1,7 +1,7 @@
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { SourceManager } from './adapters/sourceManager.js';
-import { budgetMetrics, hasComparableReturn, ratio, sumBy } from '../src/utils/dashboardMetrics.js';
+import { budgetMetrics, hasComparableReturn, ratio, sumBy } from '../../frontend/src/utils/dashboardMetrics.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const configPath = path.resolve(__dirname, '..', 'config', 'sources.config.json');
