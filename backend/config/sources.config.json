@@ -1,0 +1,28 @@
+{
+  "activeMode": "local_folder",
+  "watchRealTime": true,
+  "autoRefreshMinutes": 5,
+  "localFolder": {
+    "label": "Carpeta Local Activa (Desarrollo PUCP)",
+    "directoryPath": "./data",
+    "files": {
+      "conversionesMeta": "CONVERSIONES META 4 - V2.xlsx",
+      "leadsMensuales": "IQ PUCP - LEADS Programa activos 2026.xlsx",
+      "historicoFor": "FOR - Histórico de resultado.xlsx",
+      "productosTematicas": "Productos con temáticas.xlsx"
+    }
+  },
+  "onedriveDesktop": {
+    "enabled": false,
+    "label": "OneDrive Desktop / SharePoint Sincronizado",
+    "directoryPath": "",
+    "sharepointWebUrl": "https://calidadpucp.sharepoint.com/:x:/s/PortalFOR/IQAJi4hMiuU2SInDoQoOulZPARwWE9M6Ho5PypkjUo0HV-s?e=2DZeob"
+  },
+  "googleDriveDesktop": {
+    "enabled": false,
+    "label": "Google Drive Desktop / Google Sheets",
+    "directoryPath": "",
+    "googleSheetId": "1CHW0Y8ofM41wW_WOjKAEkHnfw-zVd3Q6",
+    "googleSheetUrl": "https://docs.google.com/spreadsheets/d/1CHW0Y8ofM41wW_WOjKAEkHnfw-zVd3Q6/edit?gid=772045297#gid=772045297"
+  }
+}
