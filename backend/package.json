@@ -1,0 +1,19 @@
+{
+  "name": "pucp-dashboard-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "API Express, motor ETL en tiempo real y scripts de automatización de Excel - PUCP",
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "verify": "node server/verifyEtl.js"
+  },
+  "dependencies": {
+    "chokidar": "^4.0.3",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "multer": "^1.4.5-lts.1",
+    "xlsx": "^0.18.5"
+  }
+}
