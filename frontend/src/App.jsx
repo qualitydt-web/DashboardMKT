@@ -79,7 +79,7 @@ const NAV_MODULES = [
     id: 'semaforo',
     label: 'Semáforo',
     title: 'Semáforo de Matrículas por Producto',
-    subtitle: 'Seguimiento mensual de matrículas y alertas por umbral',
+    subtitle: 'Seguimiento dinámico mensual y acumulado con alertas por umbral',
     icon: Gauge
   },
   {
@@ -93,7 +93,7 @@ const NAV_MODULES = [
     id: 'profitability',
     label: 'Rentabilidad (ROI/ROAS)',
     title: 'Rentabilidad de Campañas',
-    subtitle: 'Ingreso real, margen de pauta y retorno por edición',
+    subtitle: 'Ingreso por edición, ticket medio y retorno publicitario referencial',
     icon: TrendingUp
   },
   {
@@ -121,7 +121,6 @@ const INITIAL_FILTERS = {
   anio: 'ALL',
   mes: 'ALL',
   codigo: 'ALL',
-  matScope: 'all',
   roiScope: 'all',
   budgetScope: 'all',
   asesor: 'ALL',
@@ -131,6 +130,7 @@ const INITIAL_FILTERS = {
 export default function App() {
   const [activeModule, setActiveModule] = useState('executive');
   const [semaforoMes, setSemaforoMes] = useState('ACUMULADO');
+  const [semaforoTematica, setSemaforoTematica] = useState('ALL');
   const [selectedProductCode, setSelectedProductCode] = useState(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [filterPanelCollapsed, setFilterPanelCollapsed] = useState(false);
@@ -597,10 +597,18 @@ export default function App() {
                     cohorts={filteredCohorts}
                     monthlySnapshots={filteredMonthly}
                     onNavigate={module => {
-                      if (module === 'semaforo') setSemaforoMes('ACUMULADO');
+                      if (module === 'semaforo') {
+                        setSemaforoMes('ACUMULADO');
+                        setSemaforoTematica('ALL');
+                      }
                       if (module === 'investment') setFilters(prev => ({ ...prev, budgetScope: 'all' }));
                       if (module === 'profitability') setFilters(prev => ({ ...prev, roiScope: 'all' }));
                       setActiveModule(module);
+                    }}
+                    onSelectTheme={tematica => {
+                      setSemaforoMes('ACUMULADO');
+                      setSemaforoTematica(tematica || 'ALL');
+                      setActiveModule('semaforo');
                     }}
                   />
                 )}
@@ -611,6 +619,8 @@ export default function App() {
                     catalogs={dataset?.filterCatalogs}
                     selectedMes={semaforoMes}
                     onSelectMes={setSemaforoMes}
+                    selectedTematica={semaforoTematica}
+                    onSelectTematica={setSemaforoTematica}
                     onSelectProduct={handleOpenProductDetail}
                   />
                 )}
@@ -623,15 +633,14 @@ export default function App() {
                     onBack={() => setActiveModule('semaforo')}
                     cohorts={dataset?.cohorts || []}
                     monthlySnapshots={dataset?.monthlySnapshots || []}
-                    catalogs={dataset?.filterCatalogs}
                   />
                 )}
                 {activeModule === 'acquisition' && (
                   <AcquisitionView
                     cohorts={filteredCohorts}
                     campaigns={filteredCampaigns}
-                    monthlySnapshots={monthlyEvolutionSnapshots}
-                    showPortfolioMetrics={filters.canal === 'ALL'}
+                    monthlySnapshots={filteredMonthly}
+                    showPortfolioMetrics={filters.canal === 'ALL' && !filters.search.trim()}
                   />
                 )}
                 {activeModule === 'profitability' && (

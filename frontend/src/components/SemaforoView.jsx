@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
@@ -39,13 +39,29 @@ export default function SemaforoView({
   catalogs,
   selectedMes,
   onSelectMes,
+  selectedTematica,
+  onSelectTematica,
   onSelectProduct
 }) {
-  const [advancedOpen, setAdvancedOpen] = useState(false);
-  const [tematicaFilter, setTematicaFilter] = useState('ALL');
+  const [advancedOpen, setAdvancedOpen] = useState(Boolean(selectedTematica && selectedTematica !== 'ALL'));
+  const [localTematicaFilter, setLocalTematicaFilter] = useState(selectedTematica || 'ALL');
   const [tipoFilter, setTipoFilter] = useState('ALL');
   const [codeQuery, setCodeQuery] = useState('');
   const [page, setPage] = useState(1);
+
+  const tematicaFilter = selectedTematica ?? localTematicaFilter;
+  const setTematicaFilter = val => {
+    setLocalTematicaFilter(val);
+    onSelectTematica?.(val);
+  };
+
+  useEffect(() => {
+    if (selectedTematica && selectedTematica !== 'ALL') {
+      setLocalTematicaFilter(selectedTematica);
+      setAdvancedOpen(true);
+      setPage(1);
+    }
+  }, [selectedTematica]);
 
   const monthsList = catalogs?.mesesDisponibles || [];
   const tematicasList = catalogs?.tematicas || Object.keys(TEMATICAS_COLORS);
@@ -529,7 +545,7 @@ export default function SemaforoView({
       </div>
 
       {/* Leyenda horizontal compacta de colores de código por temática */}
-      <div className="shrink-0 bg-[#0F1733]/90 border border-white/[0.06] rounded-lg px-3 py-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[10px]">
+      <div className="shrink-0 dashboard-card px-3 py-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[10px]">
         <span className="font-bold text-slate-300 uppercase tracking-wider">Color del Código = Temática:</span>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
           {Object.entries(TEMATICAS_COLORS).map(([tName, hex]) => (

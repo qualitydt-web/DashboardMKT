@@ -34,7 +34,7 @@ import {
   getRoiRoasStatus
 } from '../utils/formatters.js';
 
-export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = [], onNavigate }) {
+export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = [], onNavigate, onSelectTheme }) {
   const summary = useMemo(() => {
     const totalLeadsCohortes = cohorts.reduce((acc, c) => acc + c.leadsEfectivos, 0);
     const totalLeadsMetaPuro = cohorts.reduce((acc, c) => acc + c.leadsMeta, 0);
@@ -461,8 +461,17 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
                 return (
                   <div
                     key={t.tematica}
-                    className="grid grid-cols-[106px_minmax(40px,1fr)_38px_30px_50px_54px_42px] gap-1.5 items-center px-1 py-1.5 border-b border-slate-400/[0.08] last:border-b-0 hover:bg-white/[0.03] text-[10px] transition-colors"
-                    title={`${t.tematica} (${t.programas} prog.) · Leads: ${formatInt(t.leads)} · Matrículas: ${formatInt(t.matriculados)} · Inversión: ${formatCurrency(t.gasto, 0)} · Ingreso: ${formatCurrency(t.ingresoReal, 0)} · ROAS: ${formatRoas(t.roas)}`}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => onSelectTheme?.(t.tematica)}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onSelectTheme?.(t.tematica);
+                      }
+                    }}
+                    className="grid grid-cols-[106px_minmax(40px,1fr)_38px_30px_50px_54px_42px] gap-1.5 items-center px-1 py-1.5 border-b border-slate-400/[0.08] last:border-b-0 hover:bg-white/[0.06] rounded cursor-pointer text-[10px] transition-colors"
+                    title={`${t.tematica} (${t.programas} prog.) · Leads: ${formatInt(t.leads)} · Matrículas: ${formatInt(t.matriculados)} · Inversión: ${formatCurrency(t.gasto, 0)} · Ingreso: ${formatCurrency(t.ingresoReal, 0)} · ROAS: ${formatRoas(t.roas)} · Clic para ver cursos en Semáforo`}
                   >
                     <div className="min-w-0">
                       <ThemeBadge tematica={t.tematica} color={t.color} />
