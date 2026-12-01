@@ -39,7 +39,8 @@ if not exist "frontend\node_modules" (
   )
 )
 
-if not exist "frontend\dist\index.html" (
+rem Siempre recompila para que los cambios de frontend\src se vean al iniciar
+(
   echo [3/3] Compilando interfaz optimizada...
   call npm --prefix frontend run build
   if errorlevel 1 (

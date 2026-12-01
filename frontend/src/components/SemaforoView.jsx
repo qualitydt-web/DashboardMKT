@@ -378,7 +378,7 @@ export default function SemaforoView({
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer shadow-sm ${
               advancedOpen || activeAdvCount > 0
                 ? 'btn-glow-primary border-[#38BDF8] text-white'
-                : 'bg-[#0F1733]/90 border-white/[0.06] text-slate-200 hover:bg-[#1C2663]'
+                : 'bg-[#0C1528] border-white/[0.06] text-slate-200 hover:bg-[#1C2663]'
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -403,7 +403,7 @@ export default function SemaforoView({
                 setTematicaFilter(e.target.value);
                 setPage(1);
               }}
-              className="text-xs py-1 px-2.5 rounded-lg border border-[#32458F] bg-[#0F1733]/90 text-white focus:outline-none focus:border-[#38BDF8] cursor-pointer"
+              className="text-xs py-1 px-2.5 rounded-lg border border-[#32458F] bg-[#0C1528] text-white focus:outline-none focus:border-[#38BDF8] cursor-pointer"
             >
               <option value="ALL">Todas las temáticas</option>
               {tematicasList.map(t => (
@@ -422,7 +422,7 @@ export default function SemaforoView({
                 setTipoFilter(e.target.value);
                 setPage(1);
               }}
-              className="text-xs py-1 px-2.5 rounded-lg border border-[#32458F] bg-[#0F1733]/90 text-white focus:outline-none focus:border-[#38BDF8] cursor-pointer"
+              className="text-xs py-1 px-2.5 rounded-lg border border-[#32458F] bg-[#0C1528] text-white focus:outline-none focus:border-[#38BDF8] cursor-pointer"
             >
               <option value="ALL">Todos los tipos</option>
               {CANONICAL_TYPES.map(tp => (
@@ -443,7 +443,7 @@ export default function SemaforoView({
                 setPage(1);
               }}
               placeholder="Filtrar código (ej. MGPC, QEDU)..."
-              className="w-full pl-8 pr-2.5 py-1 text-xs rounded-lg border border-[#32458F] bg-[#0F1733]/90 text-white placeholder:text-slate-400 focus:outline-none focus:border-[#38BDF8]"
+              className="w-full pl-8 pr-2.5 py-1 text-xs rounded-lg border border-[#32458F] bg-[#0C1528] text-white placeholder:text-slate-400 focus:outline-none focus:border-[#38BDF8]"
             />
           </div>
 
@@ -529,7 +529,7 @@ export default function SemaforoView({
       </div>
 
       {/* Leyenda horizontal compacta de colores de código por temática */}
-      <div className="shrink-0 bg-[#0F1733]/90 border border-white/[0.06] rounded-lg px-3 py-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[10px]">
+      <div className="shrink-0 bg-[#0C1528] border border-white/[0.06] rounded-lg px-3 py-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[10px]">
         <span className="font-bold text-slate-300 uppercase tracking-wider">Color del Código = Temática:</span>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
           {Object.entries(TEMATICAS_COLORS).map(([tName, hex]) => (

@@ -1,4 +1,5 @@
 import React, { useId } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 
 function hexToRgb(hex) {
   const clean = String(hex || '#38BDF8').replace('#', '');
@@ -23,7 +24,9 @@ export default function ContosoKpiCard({
   icon: Icon,
   sparkColor = '#38BDF8',
   sparkValues,
-  accentBorderColor
+  accentBorderColor,
+  onClick,
+  actionHint
 }) {
   const gradId = useId();
   const accent = accentBorderColor || sparkColor || '#38BDF8';
@@ -49,47 +52,53 @@ export default function ContosoKpiCard({
   }
   if (segment.length >= 2) segments.push(segment);
 
+  const Wrapper = onClick ? 'button' : 'div';
+
   return (
-    <div
-      className="relative px-3 py-2.5 xl:px-4 xl:py-3.5 flex flex-col justify-between overflow-hidden"
-      style={{
-        background: `radial-gradient(circle at 88% 18%, rgba(${rgb}, 0.18) 0%, rgba(23, 32, 56, 0.95) 62%)`,
-        border: `1px solid rgba(${rgb}, 0.36)`,
-        boxShadow: `0 0 18px rgba(${rgb}, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.08)`,
-        borderRadius: '12px'
-      }}
+    <Wrapper
+      type={onClick ? 'button' : undefined}
+      onClick={onClick}
+      title={actionHint}
+      className={`dashboard-card relative px-3 py-2.5 xl:px-3.5 xl:py-3 flex flex-col justify-between overflow-hidden text-left transition-colors duration-150 group ${
+        onClick
+          ? 'cursor-pointer hover:!bg-[var(--bg-card-hover)] hover:!border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]/60'
+          : ''
+      }`}
     >
       {/* Cabecera: Título + Ícono luminoso */}
-      <div className="flex items-start justify-between gap-1.5">
+      <div className="flex items-start justify-between gap-1.5 w-full">
         <div className="min-w-0 flex-1">
-          <div className="text-[10.5px] xl:text-[11px] font-medium text-[#94A3B8] truncate" title={title}>{title}</div>
+          <div className="flex items-center gap-1.5 text-[11px] xl:text-[11.5px] font-medium text-[#94A3B8]">
+            <span className="truncate" title={title}>{title}</span>
+            {onClick && (
+              <ArrowUpRight
+                className="w-3 h-3 opacity-0 -translate-x-0.5 group-hover:opacity-100 group-hover:translate-x-0 group-hover:-translate-y-0.5 transition-all shrink-0"
+                style={{ color: accent }}
+              />
+            )}
+          </div>
           <div
-            className="mt-1 text-base lg:text-lg xl:text-[22px] font-bold font-mono-num text-white leading-none tracking-tight whitespace-nowrap"
-            style={{ textShadow: '0 0 16px rgba(255, 255, 255, 0.15)' }}
+            className="mt-1.5 text-base lg:text-lg xl:text-[22px] font-semibold font-mono-num text-white leading-none tracking-[-0.02em] whitespace-nowrap"
           >
             {value}
           </div>
         </div>
         {Icon && (
           <div
-            className="w-7 h-7 xl:w-8 xl:h-8 rounded-lg flex items-center justify-center shrink-0"
-            style={{
-              backgroundColor: `rgba(${rgb}, 0.16)`,
-              border: `1px solid rgba(${rgb}, 0.35)`,
-              boxShadow: `0 0 12px rgba(${rgb}, 0.25)`
-            }}
+            className="w-7 h-7 rounded-md flex items-center justify-center shrink-0"
+            style={{ backgroundColor: `rgba(${rgb}, 0.10)` }}
           >
-            <Icon className="w-3.5 h-3.5 xl:w-4 xl:h-4" style={{ color: accent }} />
+            <Icon className="w-3.5 h-3.5" style={{ color: accent }} />
           </div>
         )}
       </div>
 
       {/* Pie: Subtítulo coloreado + Sparkline SVG con glow */}
-      <div className="mt-2 flex items-end justify-between gap-1.5">
+      <div className="mt-2 w-full flex items-end justify-between gap-1.5">
         <div className="min-w-0 leading-tight">
           {subLabel && (
             <div
-              className="text-[10px] xl:text-[10.5px] font-semibold whitespace-nowrap"
+              className="text-[10.5px] xl:text-[11px] font-medium whitespace-nowrap"
               style={{ color: subColor }}
               title={subLabel}
             >
@@ -106,13 +115,12 @@ export default function ContosoKpiCard({
         {segments.length > 0 && (
           <svg
             viewBox="0 0 98 28"
-            className="w-[34px] xl:w-[46px] h-[16px] xl:h-[18px] shrink-0 overflow-visible"
-            style={{ filter: `drop-shadow(0 0 4px rgba(${rgb}, 0.6))` }}
+            className="w-[40px] xl:w-[56px] h-[16px] xl:h-[20px] shrink-0 overflow-visible"
             aria-hidden="true"
           >
             <defs>
               <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={accent} stopOpacity="0.28" />
+                <stop offset="0%" stopColor={accent} stopOpacity="0.18" />
                 <stop offset="100%" stopColor={accent} stopOpacity="0.0" />
               </linearGradient>
             </defs>
@@ -125,7 +133,7 @@ export default function ContosoKpiCard({
                   <polyline
                     fill="none"
                     stroke={accent}
-                    strokeWidth="2"
+                    strokeWidth="1.75"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     points={line}
@@ -136,6 +144,6 @@ export default function ContosoKpiCard({
           </svg>
         )}
       </div>
-    </div>
+    </Wrapper>
   );
 }

@@ -1,5 +1,25 @@
 import React from 'react';
-import { Filter, Search, RotateCcw } from 'lucide-react';
+import { Search, RotateCcw, X } from 'lucide-react';
+
+/**
+ * Barra de filtros horizontal y compacta.
+ * Muestra solo los filtros que aplican al módulo activo, en una sola línea
+ * (se ajusta en pantallas pequeñas), para dejar todo el ancho al contenido.
+ */
+function FilterSelect({ field, neutral = 'ALL', label, filters, setField, children }) {
+  const active = filters[field] !== neutral;
+  return (
+    <select
+      value={filters[field]}
+      onChange={setField(field)}
+      className={`filter-control min-w-[110px] max-w-[175px] truncate ${active ? 'filter-control-active' : ''}`}
+      aria-label={label}
+      title={label}
+    >
+      {children}
+    </select>
+  );
+}
 
 export default function FilterPanel({
   activeModule,
@@ -8,246 +28,164 @@ export default function FilterPanel({
   catalogs,
   counts,
   onReset,
-  collapsed = false
+  collapsed = false,
+  searchInputRef,
+  activeChips = []
 }) {
   if (collapsed) return null;
 
   const tematicasList = catalogs?.tematicas || [];
-  const selectCls =
-    'w-full text-[11px] py-1.5 px-2.5 rounded-lg border border-white/[0.12] bg-[#0F1733]/90 text-[#F1F5F9] focus:outline-none focus:border-[#38BDF8] cursor-pointer';
+  const activeFilterCount = activeChips.length;
 
-  const activeFilterCount = [
-    filters.search,
-    filters.tematica !== 'ALL',
-    filters.ciclo !== 'ALL',
-    ['executive', 'profitability', 'investment', 'performance'].includes(activeModule) && filters.tipo !== 'ALL',
-    activeModule === 'acquisition' && filters.canal !== 'ALL',
-    activeModule === 'profitability' && filters.roiScope !== 'all',
-    activeModule === 'investment' && filters.budgetScope !== 'all',
-    activeModule === 'performance' && filters.anio !== 'ALL',
-    activeModule === 'performance' && filters.asesor !== 'ALL',
-    activeModule === 'performance' && filters.coordinadora !== 'ALL'
-  ].filter(Boolean).length;
+  const setField = key => e => setFilters(prev => ({ ...prev, [key]: e.target.value }));
 
   return (
-    <aside className="w-full lg:w-[214px] shrink-0 dashboard-card border-b lg:border-b-0 p-3 m-0 lg:my-3 lg:ml-3 flex flex-col justify-between gap-2 overflow-y-auto lg:overflow-hidden text-[#F1F5F9]">
-      <div className="space-y-2.5">
-        {/* Cabecera estilo referencia */}
-        <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
-          <div className="flex items-center gap-1.5 text-[#F1F5F9]">
-            <Filter className="w-3.5 h-3.5 text-[#4DA8EC]" />
-            <h2 className="text-[11px] font-bold uppercase tracking-wider">Filter</h2>
-          </div>
-          <span className="text-[10px] font-mono-num px-2 py-0.5 rounded-[4px] bg-[#2A3250] border border-white/[0.08] text-[#94A3B8] font-semibold">
-            {counts?.filtered ?? 0} / {counts?.total ?? 0}
-          </span>
-        </div>
-
-        {/* Buscador rápido */}
-        <div>
-          <label className="block text-[10px] font-medium text-[#94A3B8] mb-1">
-            Buscar programa o código
-          </label>
-          <div className="relative">
-            <Search className="w-3 h-3 text-[#94A3B8] absolute left-2.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={filters.search}
-              onChange={e => setFilters(prev => ({ ...prev, search: e.target.value }))}
-              placeholder="Ej. MGPC, QEDU, ISO..."
-              className="w-full pl-7 pr-2 py-1 text-[11px] bg-[#252D4A] border border-[#4A5578] rounded-[6px] text-[#F1F5F9] placeholder:text-[#94A3B8]/70 focus:outline-none focus:border-[#4DA8EC]"
-            />
-          </div>
-        </div>
-
-        {/* Filtros Contextuales por Módulo */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-2 pt-2 border-t border-white/[0.06]">
-          {/* AÑO: en Productos e Histórico */}
-          {activeModule === 'performance' && (
-            <div>
-              <label className="block text-[10px] font-semibold text-slate-300 mb-1">Año</label>
-              <select
-                value={filters.anio}
-                onChange={e => setFilters(prev => ({ ...prev, anio: e.target.value }))}
-                className={selectCls}
-              >
-                <option value="ALL">Serie 2023–2026</option>
-                {(catalogs?.aniosHistoricos || []).map(y => (
-                  <option key={y} value={String(y)}>
-                    {y}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {/* TEMÁTICA: selector sobrio institucional en todas las vistas */}
-          <div>
-            <label className="block text-[10px] font-semibold text-slate-300 mb-1">Temática</label>
-            <select
-              value={filters.tematica}
-              onChange={e => setFilters(prev => ({ ...prev, tematica: e.target.value }))}
-              className={selectCls}
-            >
-              <option value="ALL">Todas las temáticas</option>
-              {tematicasList.map(t => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* TIPO DE PROGRAMA */}
-          {['executive', 'profitability', 'investment', 'performance'].includes(activeModule) && (
-            <div>
-              <label className="block text-[10px] font-semibold text-slate-300 mb-1">Tipo</label>
-              <select
-                value={filters.tipo}
-                onChange={e => setFilters(prev => ({ ...prev, tipo: e.target.value }))}
-                className={selectCls}
-              >
-                <option value="ALL">Todos los tipos</option>
-                {(catalogs?.tipos || []).map(t => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {/* CICLO LECTIVO */}
-          <div>
-            <label className="block text-[10px] font-semibold text-slate-300 mb-1">
-              Ciclo Lectivo
-            </label>
-            <select
-              value={filters.ciclo}
-              onChange={e => setFilters(prev => ({ ...prev, ciclo: e.target.value }))}
-              className={selectCls}
-            >
-              <option value="ALL">Todos los ciclos</option>
-              {(catalogs?.ciclos || []).map(c => (
-                <option key={c} value={c}>
-                  Ciclo {c}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* CANAL META ADS: solo en Campañas y Conversión */}
-          {activeModule === 'acquisition' && (
-            <div>
-              <label className="block text-[10px] font-semibold text-slate-300 mb-1">
-                Canal Meta Ads
-              </label>
-              <select
-                value={filters.canal}
-                onChange={e => setFilters(prev => ({ ...prev, canal: e.target.value }))}
-                className={selectCls}
-              >
-                <option value="ALL">Todos los canales</option>
-                {(catalogs?.canalesMeta || []).map(ch => (
-                  <option key={ch} value={ch}>
-                    {ch}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {/* SEMÁFORO ROI / ROAS: solo en Rentabilidad */}
-          {activeModule === 'profitability' && (
-            <div>
-              <label className="block text-[10px] font-semibold text-slate-300 mb-1">
-                Semáforo ROI / ROAS
-              </label>
-              <select
-                value={filters.roiScope}
-                onChange={e => setFilters(prev => ({ ...prev, roiScope: e.target.value }))}
-                className={selectCls}
-              >
-                <option value="all">Todos los retornos</option>
-                <option value="roi_green">Verde (ROAS ≥ 10x)</option>
-                <option value="roi_red">Rojo (ROAS &lt; 10x)</option>
-              </select>
-            </div>
-          )}
-
-          {/* ESTADO PRESUPUESTO: solo en Control de Inversión */}
-          {activeModule === 'investment' && (
-            <div>
-              <label className="block text-[10px] font-semibold text-slate-300 mb-1">
-                Estado Presupuestal
-              </label>
-              <select
-                value={filters.budgetScope}
-                onChange={e => setFilters(prev => ({ ...prev, budgetScope: e.target.value }))}
-                className={selectCls}
-              >
-                <option value="all">Todos los estados</option>
-                <option value="over_budget">Rojo Sobregiro (&gt;100%)</option>
-                <option value="high_exec">Ejecución Alta (85–100%)</option>
-                <option value="without_budget">Gasto sin presupuesto</option>
-                <option value="in_range">En Rango (&lt;85%)</option>
-              </select>
-            </div>
-          )}
-
-          {/* ASESOR Y COORDINADORA: solo en Productos e Histórico */}
-          {activeModule === 'performance' && (
-            <>
-              <div>
-                <label className="block text-[10px] font-semibold text-slate-300 mb-1">
-                  Asesor Comercial
-                </label>
-                <select
-                  value={filters.asesor}
-                  onChange={e => setFilters(prev => ({ ...prev, asesor: e.target.value }))}
-                  className={selectCls}
-                >
-                  <option value="ALL">Todos los asesores</option>
-                  {(catalogs?.asesores || []).map(a => (
-                    <option key={a} value={a}>
-                      {a}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-[10px] font-semibold text-slate-300 mb-1">
-                  Coordinadora
-                </label>
-                <select
-                  value={filters.coordinadora}
-                  onChange={e => setFilters(prev => ({ ...prev, coordinadora: e.target.value }))}
-                  className={selectCls}
-                >
-                  <option value="ALL">Todas las coordinadoras</option>
-                  {(catalogs?.coordinadoras || []).map(co => (
-                    <option key={co} value={co}>
-                      {co}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </>
-          )}
-        </div>
+    <div className="shrink-0 flex flex-wrap lg:flex-nowrap items-center gap-2 px-3 py-2 border-b border-[var(--border-card)] bg-[var(--bg-topbar)]">
+      {/* Buscador */}
+      <div className="relative w-full sm:w-[200px] shrink-0">
+        <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-2.5 top-1/2 -translate-y-1/2" />
+        <input
+          ref={searchInputRef}
+          type="text"
+          value={filters.search}
+          onChange={setField('search')}
+          onKeyDown={e => {
+            if (e.key === 'Escape' && filters.search) {
+              setFilters(prev => ({ ...prev, search: '' }));
+            }
+          }}
+          placeholder="Buscar programa…"
+          aria-label="Buscar programa o código"
+          className={`filter-control w-full !pl-8 !pr-8 placeholder:text-[#64748B] ${filters.search ? 'filter-control-active' : ''}`}
+        />
+        {filters.search ? (
+          <button
+            type="button"
+            onClick={() => setFilters(prev => ({ ...prev, search: '' }))}
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-[#94A3B8] hover:text-white hover:bg-white/10 cursor-pointer"
+            title="Limpiar búsqueda (Esc)"
+          >
+            <X className="w-3 h-3" />
+          </button>
+        ) : (
+          <kbd
+            className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 px-1.5 rounded border border-white/[0.10] text-[10px] text-[#64748B]"
+            title="Atajo: presiona / para buscar"
+          >
+            /
+          </kbd>
+        )}
       </div>
 
-      {/* Botón luminoso Restablecer Filtros */}
-      <button
-        type="button"
-        onClick={onReset}
-        className="w-full py-1.5 px-3 rounded-lg btn-glow-primary text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0"
-      >
-        <RotateCcw className="w-3 h-3" />
-        <span>
-          Restablecer Filtros{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+      <span className="hidden sm:block w-px h-5 bg-white/[0.08]" aria-hidden="true" />
+
+      {activeModule === 'performance' && (
+        <FilterSelect filters={filters} setField={setField} field="anio" label="Año">
+          <option value="ALL">Año: 2023–2026</option>
+          {(catalogs?.aniosHistoricos || []).map(y => (
+            <option key={y} value={String(y)}>
+              Año {y}
+            </option>
+          ))}
+        </FilterSelect>
+      )}
+
+      <FilterSelect filters={filters} setField={setField} field="tematica" label="Temática">
+        <option value="ALL">Todas las temáticas</option>
+        {tematicasList.map(t => (
+          <option key={t} value={t}>
+            {t}
+          </option>
+        ))}
+      </FilterSelect>
+
+      {['executive', 'profitability', 'investment', 'performance'].includes(activeModule) && (
+        <FilterSelect filters={filters} setField={setField} field="tipo" label="Tipo de programa">
+          <option value="ALL">Todos los tipos</option>
+          {(catalogs?.tipos || []).map(t => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </FilterSelect>
+      )}
+
+      <FilterSelect filters={filters} setField={setField} field="ciclo" label="Ciclo lectivo">
+        <option value="ALL">Todos los ciclos</option>
+        {(catalogs?.ciclos || []).map(c => (
+          <option key={c} value={c}>
+            Ciclo {c}
+          </option>
+        ))}
+      </FilterSelect>
+
+      {activeModule === 'acquisition' && (
+        <FilterSelect filters={filters} setField={setField} field="canal" label="Canal Meta Ads">
+          <option value="ALL">Todos los canales</option>
+          {(catalogs?.canalesMeta || []).map(ch => (
+            <option key={ch} value={ch}>
+              {ch}
+            </option>
+          ))}
+        </FilterSelect>
+      )}
+
+      {activeModule === 'profitability' && (
+        <FilterSelect filters={filters} setField={setField} field="roiScope" neutral="all" label="Semáforo ROI / ROAS">
+          <option value="all">Todos los retornos</option>
+          <option value="roi_green">ROAS ≥ 10x</option>
+          <option value="roi_red">ROAS &lt; 10x</option>
+        </FilterSelect>
+      )}
+
+      {activeModule === 'investment' && (
+        <FilterSelect filters={filters} setField={setField} field="budgetScope" neutral="all" label="Estado presupuestal">
+          <option value="all">Todos los estados</option>
+          <option value="over_budget">Sobregiro (&gt;100%)</option>
+          <option value="high_exec">Ejecución alta (85–100%)</option>
+          <option value="without_budget">Gasto sin presupuesto</option>
+          <option value="in_range">En rango (&lt;85%)</option>
+        </FilterSelect>
+      )}
+
+      {activeModule === 'performance' && (
+        <>
+          <FilterSelect filters={filters} setField={setField} field="asesor" label="Asesor comercial">
+            <option value="ALL">Todos los asesores</option>
+            {(catalogs?.asesores || []).map(a => (
+              <option key={a} value={a}>
+                {a}
+              </option>
+            ))}
+          </FilterSelect>
+          <FilterSelect filters={filters} setField={setField} field="coordinadora" label="Coordinadora">
+            <option value="ALL">Todas las coordinadoras</option>
+            {(catalogs?.coordinadoras || []).map(co => (
+              <option key={co} value={co}>
+                {co}
+              </option>
+            ))}
+          </FilterSelect>
+        </>
+      )}
+
+      {/* Resultado + restablecer, alineados a la derecha */}
+      <div className="ml-auto flex items-center gap-2 shrink-0">
+        <span className="text-[11px] text-[#94A3B8] font-mono-num whitespace-nowrap">
+          <span className="text-[#E6EBF2] font-semibold">{counts?.filtered ?? 0}</span> de {counts?.total ?? 0}
         </span>
-      </button>
-    </aside>
+        {activeFilterCount > 0 && (
+          <button
+            type="button"
+            onClick={onReset}
+            className="h-[30px] px-2.5 rounded-[7px] btn-ghost text-[11.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition"
+            title="Quitar todos los filtros"
+          >
+            <RotateCcw className="w-3 h-3" />
+            Limpiar ({activeFilterCount})
+          </button>
+        )}
+      </div>
+    </div>
   );
 }

@@ -17,7 +17,7 @@ export default function ThemeBadge({ tematica, color, compact = true }) {
 
   return (
     <span
-      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10.5px] font-medium leading-none whitespace-nowrap text-[#E2E8F0] bg-[#162040]/90 border border-white/[0.10]"
+      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10.5px] font-medium leading-none whitespace-nowrap text-[#E2E8F0] bg-[#0C1528] border border-white/[0.10]"
       title={label}
     >
       <span

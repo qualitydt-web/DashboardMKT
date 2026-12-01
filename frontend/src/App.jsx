@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   LayoutDashboard,
   Gauge,
@@ -13,7 +13,10 @@ import {
   Menu,
   ShieldCheck,
   Radio,
-  SlidersHorizontal
+  SlidersHorizontal,
+  X,
+  Sun,
+  Moon
 } from 'lucide-react';
 import FilterPanel from './components/FilterPanel.jsx';
 import ExecutiveSummaryView from './components/ExecutiveSummaryView.jsx';
@@ -91,7 +94,7 @@ const NAV_MODULES = [
   },
   {
     id: 'profitability',
-    label: 'Rentabilidad (ROI/ROAS)',
+    label: 'Rentabilidad',
     title: 'Rentabilidad de Campañas',
     subtitle: 'Ingreso real, margen de pauta y retorno por edición',
     icon: TrendingUp
@@ -146,6 +149,47 @@ export default function App() {
   const [lastLiveToast, setLastLiveToast] = useState(null);
 
   const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem('dashmkt-theme') === 'light' ? 'light' : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('dashmkt-theme', theme);
+    } catch {
+      // almacenamiento no disponible: el tema solo dura la sesión
+    }
+  }, [theme]);
+  const searchInputRef = useRef(null);
+
+  useEffect(() => {
+    const onKeyDown = e => {
+      if (sourcesModalOpen) return;
+      const tag = (e.target?.tagName || '').toLowerCase();
+      const isEditing = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable;
+      if (isEditing) return;
+
+      if (e.key === '/' && activeModule !== 'semaforo' && activeModule !== 'product_detail') {
+        e.preventDefault();
+        setFilterPanelCollapsed(false);
+        requestAnimationFrame(() => searchInputRef.current?.focus());
+        return;
+      }
+
+      const idx = Number.parseInt(e.key, 10);
+      if (idx >= 1 && idx <= NAV_MODULES.length && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        setActiveModule(NAV_MODULES[idx - 1].id);
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [sourcesModalOpen, activeModule]);
 
   const fetchDashboard = useCallback(async (silent = false) => {
     if (!silent) setRefreshing(true);
@@ -381,6 +425,43 @@ export default function App() {
   }, [dataset, filters, activeModule]);
 
   const isSemaforoFlow = activeModule === 'semaforo' || activeModule === 'product_detail';
+
+  const activeFilterPills = useMemo(() => {
+    if (isSemaforoFlow) return [];
+    return [
+      filters.search ? { key: 'search', label: `Buscar: "${filters.search}"`, clear: () => setFilters(prev => ({ ...prev, search: '' })) } : null,
+      filters.tematica !== 'ALL' ? { key: 'tematica', label: `Temática: ${filters.tematica}`, clear: () => setFilters(prev => ({ ...prev, tematica: 'ALL' })) } : null,
+      filters.ciclo !== 'ALL' ? { key: 'ciclo', label: `Ciclo ${filters.ciclo}`, clear: () => setFilters(prev => ({ ...prev, ciclo: 'ALL' })) } : null,
+      ['executive', 'profitability', 'investment', 'performance'].includes(activeModule) && filters.tipo !== 'ALL'
+        ? { key: 'tipo', label: `Tipo: ${filters.tipo}`, clear: () => setFilters(prev => ({ ...prev, tipo: 'ALL' })) }
+        : null,
+      activeModule === 'acquisition' && filters.canal !== 'ALL'
+        ? { key: 'canal', label: `Canal: ${filters.canal}`, clear: () => setFilters(prev => ({ ...prev, canal: 'ALL' })) }
+        : null,
+      activeModule === 'profitability' && filters.roiScope !== 'all'
+        ? { key: 'roiScope', label: filters.roiScope === 'roi_green' ? 'ROAS ≥ 10x' : 'ROAS < 10x', clear: () => setFilters(prev => ({ ...prev, roiScope: 'all' })) }
+        : null,
+      activeModule === 'investment' && filters.budgetScope !== 'all'
+        ? { key: 'budgetScope', label: filters.budgetScope, clear: () => setFilters(prev => ({ ...prev, budgetScope: 'all' })) }
+        : null,
+      activeModule === 'performance' && filters.anio !== 'ALL'
+        ? { key: 'anio', label: `Año ${filters.anio}`, clear: () => setFilters(prev => ({ ...prev, anio: 'ALL' })) }
+        : null,
+      activeModule === 'performance' && filters.asesor !== 'ALL'
+        ? { key: 'asesor', label: `Asesor: ${filters.asesor}`, clear: () => setFilters(prev => ({ ...prev, asesor: 'ALL' })) }
+        : null,
+      activeModule === 'performance' && filters.coordinadora !== 'ALL'
+        ? { key: 'coordinadora', label: `Coord.: ${filters.coordinadora}`, clear: () => setFilters(prev => ({ ...prev, coordinadora: 'ALL' })) }
+        : null
+    ].filter(Boolean);
+  }, [filters, activeModule, isSemaforoFlow]);
+
+  const handleToggleTematica = useCallback(tematica => {
+    setFilters(prev => ({
+      ...prev,
+      tematica: prev.tematica === tematica ? 'ALL' : tematica
+    }));
+  }, []);
   const currentModuleObj =
     activeModule === 'product_detail'
       ? {
@@ -407,7 +488,7 @@ export default function App() {
       : 'Excel V2 Local';
 
   return (
-    <div className="min-h-screen lg:h-screen lg:overflow-hidden flex bg-[#1D233A] text-[#F1F5F9]">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden flex bg-[var(--bg-app)] text-[var(--text-primary)]">
       {mobileMenuOpen && (
         <div
           onClick={() => setMobileMenuOpen(false)}
@@ -415,42 +496,38 @@ export default function App() {
         />
       )}
 
-      {/* Barra lateral glassmorphism */}
+      {/* Barra lateral */}
       <aside
-        className={`fixed lg:relative inset-y-0 left-0 z-40 bg-[#0D142B] border-r border-white/[0.07] text-[#F1F5F9] flex flex-col justify-between transition-all duration-200 shrink-0 overflow-hidden ${
-          sidebarCollapsed ? 'lg:w-[72px]' : 'lg:w-[224px]'
-        } ${mobileMenuOpen ? 'translate-x-0 w-[224px]' : '-translate-x-full lg:translate-x-0'}`}
+        className={`fixed lg:relative inset-y-0 left-0 z-40 bg-[var(--bg-sidebar)] border-r border-[var(--border-card)] flex flex-col justify-between transition-all duration-200 shrink-0 overflow-hidden ${
+          sidebarCollapsed ? 'lg:w-[60px]' : 'lg:w-[208px]'
+        } ${mobileMenuOpen ? 'translate-x-0 w-[208px]' : '-translate-x-full lg:translate-x-0'}`}
       >
-        <div
-          className="pointer-events-none absolute -bottom-12 -left-12 w-60 h-60 rounded-full bg-[#38BDF8]/10 blur-2xl"
-          aria-hidden="true"
-        />
-
-        <div className="relative z-10 flex flex-col flex-1">
-          <div className="px-3.5 py-4 border-b border-white/[0.06] flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 overflow-hidden">
-              <div className="w-9 h-9 rounded-full border border-white/60 bg-[#141E3E] text-[#F1F5F9] font-black text-[11px] flex items-center justify-center shrink-0 tracking-tight">
-                PUCP
-              </div>
-              {!sidebarCollapsed && (
-                <div className="leading-tight min-w-0">
-                  <div className="text-sm font-bold tracking-wide text-[#F1F5F9]">PUCP</div>
-                  <div className="text-[10px] text-[#94A3B8] font-medium whitespace-nowrap">Instituto para la Calidad</div>
-                </div>
-              )}
-            </div>
+        <div className="flex flex-col flex-1 min-h-0">
+          <div className={`h-14 px-3 border-b border-[var(--border-card)] flex items-center gap-2 ${sidebarCollapsed ? 'justify-center' : 'justify-between'}`}>
+            {!sidebarCollapsed && (
+              <img
+                src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQujWXkiPERB38FxR2LF2uye_5V74NB9foBQ09dc1HN3g&s=10"
+                alt="Instituto para la Calidad PUCP"
+                className="h-8 w-auto max-w-[140px] object-contain shrink-0 mix-blend-screen"
+              />
+            )}
             <button
               type="button"
               onClick={() => setSidebarCollapsed(v => !v)}
-              className="hidden lg:inline-flex p-1.5 rounded-[6px] text-[#94A3B8] hover:text-white hover:bg-white/10 cursor-pointer"
+              className="hidden lg:inline-flex p-1.5 rounded-md text-[#64748B] hover:text-white hover:bg-white/[0.06] cursor-pointer"
               title={sidebarCollapsed ? 'Expandir menú' : 'Compactar menú'}
             >
               {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
             </button>
           </div>
 
-          <nav className="flex-1 py-4 px-2.5 space-y-1 overflow-y-auto">
-            {NAV_MODULES.map(mod => {
+          {!sidebarCollapsed && (
+            <div className="px-4 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#64748B]">
+              Módulos
+            </div>
+          )}
+          <nav className={`flex-1 px-2 space-y-0.5 overflow-y-auto ${sidebarCollapsed ? 'pt-3' : ''}`}>
+            {NAV_MODULES.map((mod, idx) => {
               const Icon = mod.icon;
               const active =
                 activeModule === mod.id ||
@@ -463,69 +540,78 @@ export default function App() {
                     setActiveModule(mod.id);
                     setMobileMenuOpen(false);
                   }}
-                  title={sidebarCollapsed ? mod.label : undefined}
-                  className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left transition cursor-pointer ${
-                    active
-                      ? 'btn-glow-primary'
-                      : 'text-[#CBD5E1] hover:bg-white/[0.06] hover:text-white'
-                  }`}
+                  title={`${mod.label} (atajo: ${idx + 1})`}
+                  className={`w-full h-8 flex items-center gap-2.5 px-2.5 rounded-md text-left transition cursor-pointer ${
+                    sidebarCollapsed ? 'justify-center' : ''
+                  } ${active ? 'nav-item-active' : 'nav-item'}`}
                 >
-                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-[#94A3B8]'}`} />
-                  {!sidebarCollapsed && <span className="text-xs font-semibold truncate">{mod.label}</span>}
+                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#60A5FA]' : 'text-[#64748B]'}`} />
+                  {!sidebarCollapsed && <span className="text-[12.5px] font-medium truncate">{mod.label}</span>}
+
                 </button>
               );
             })}
           </nav>
         </div>
 
-        {!sidebarCollapsed && (
-          <div className="relative z-10 p-3 m-2.5 rounded-xl bg-[#121A36]/90 border border-white/[0.07] space-y-2 text-[11px]">
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-[#F1F5F9]">Fuente Activa</span>
-              <span className="px-1.5 py-0.5 rounded-[4px] bg-[#38BDF8]/15 text-[#7DD3FC] border border-[#38BDF8]/25 text-[9px] font-bold">META V2</span>
-            </div>
-            <p className="text-[#94A3B8] text-[10px] leading-snug">
-              Conectado a CONVERSIONES META 4 - V2 en tiempo real.
-            </p>
-            <button
-              type="button"
-              onClick={() => setSourcesModalOpen(true)}
-              className="w-full py-1.5 px-2.5 rounded-lg btn-secondary-sidebar font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
-            >
-              <Database className="w-3.5 h-3.5" />
-              <span>Configurar OneDrive / Drive</span>
-            </button>
-          </div>
-        )}
+        <div className="p-2 border-t border-[var(--border-card)]">
+          <button
+            type="button"
+            onClick={() => setSourcesModalOpen(true)}
+            className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md nav-item text-left cursor-pointer transition ${sidebarCollapsed ? 'justify-center' : ''}`}
+            title="Fuente de datos: CONVERSIONES META 4 - V2 · Configurar OneDrive / Drive"
+          >
+            <span className="relative shrink-0">
+              <Database className="w-4 h-4 text-[#64748B]" />
+              <span
+                className={`absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full ${liveConnected ? 'bg-[#34D399]' : 'bg-[#FBBF24]'}`}
+              />
+            </span>
+            {!sidebarCollapsed && (
+              <span className="min-w-0 leading-tight">
+                <span className="block text-[12px] font-medium text-[#CBD5E1] truncate">Fuente: Meta V2</span>
+                <span className="block text-[10.5px] text-[#64748B] truncate">
+                  {liveConnected ? 'En vivo' : 'Sin conexión en vivo'} · Configurar
+                </span>
+              </span>
+            )}
+          </button>
+        </div>
       </aside>
 
       {/* Contenedor Principal */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-0 bg-[#090E1E]">
-        <header className="relative h-12 bg-[#0B1124] border-b border-white/[0.07] px-4 lg:px-5 flex items-center justify-between gap-3 shrink-0 z-20">
-          <div
-            className="pointer-events-none absolute top-0 left-0 right-0 h-[2px]"
-            style={{ background: 'linear-gradient(90deg, #4DA8EC, #7B61FF, transparent)' }}
-            aria-hidden="true"
-          />
+      <div className="flex-1 flex flex-col min-w-0 min-h-0">
+        <header className="h-14 bg-[var(--bg-topbar)] border-b border-[var(--border-card)] px-3 lg:px-4 flex items-center justify-between gap-3 shrink-0 z-20">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-1.5 rounded-[6px] border border-white/10 text-white"
+              className="lg:hidden p-1.5 rounded-md border border-white/10 text-white"
             >
               <Menu className="w-4 h-4" />
             </button>
-            <div className="min-w-0">
-              <h1 className="text-sm sm:text-base font-bold text-[#F1F5F9] truncate leading-tight">
+            <div className="min-w-0 leading-tight">
+              <h1 className="text-[14.5px] font-semibold text-white truncate tracking-[-0.01em]">
                 {currentModuleObj.title}
               </h1>
-              <p className="text-[11px] text-[#94A3B8] truncate">{currentModuleObj.subtitle}</p>
+              <p className="hidden md:block text-[11.5px] text-[#64748B] truncate">{currentModuleObj.subtitle}</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {dataset?.generatedAt && !lastLiveToast && (
+              <span className="hidden xl:inline text-[11.5px] text-[#64748B] mr-1 font-mono-num" title="Última lectura de las fuentes de datos">
+                Actualizado{' '}
+                {new Date(dataset.generatedAt).toLocaleString('es-PE', {
+                  day: '2-digit',
+                  month: 'short',
+                  hour: '2-digit',
+                  minute: '2-digit'
+                })}
+              </span>
+            )}
             {lastLiveToast && (
-              <span className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] bg-emerald-950/60 text-[#4ADE80] border border-[#4ADE80]/30 text-xs font-medium animate-pulse">
+              <span className="hidden xl:inline-flex items-center gap-1.5 px-2.5 h-[30px] rounded-[7px] bg-emerald-500/10 text-[#34D399] border border-emerald-400/25 text-[11.5px] font-medium">
                 {lastLiveToast}
               </span>
             )}
@@ -534,23 +620,30 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setFilterPanelCollapsed(v => !v)}
-                className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[6px] border border-[#4A5578] bg-[#252D4A] hover:bg-[#2E3754] text-xs font-medium text-[#F1F5F9] transition cursor-pointer"
-                title="Mostrar u ocultar panel lateral de filtros"
+                className={`hidden lg:inline-flex items-center gap-1.5 px-2.5 h-[30px] rounded-[7px] btn-ghost text-[12px] font-medium transition cursor-pointer ${
+                  filterPanelCollapsed ? '' : '!bg-white/[0.06]'
+                }`}
+                title="Mostrar u ocultar la barra de filtros (atajo / para buscar)"
               >
-                <SlidersHorizontal className="w-3.5 h-3.5 text-[#4DA8EC]" />
-                <span>{filterPanelCollapsed ? 'Mostrar Filtros' : 'Ocultar Filtros'}</span>
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#94A3B8]" />
+                <span>Filtros</span>
+                {filterPanelCollapsed && activeFilterPills.length > 0 && (
+                  <span className="px-1.5 rounded-full bg-[var(--accent-primary)] text-white text-[10px] font-semibold font-mono-num">
+                    {activeFilterPills.length}
+                  </span>
+                )}
               </button>
             )}
 
             <button
               type="button"
               onClick={() => setSourcesModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[6px] border border-[#4A5578] bg-[#252D4A] hover:bg-[#2E3754] text-xs font-medium text-[#F1F5F9] transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 h-[30px] rounded-[7px] btn-ghost text-[12px] font-medium transition cursor-pointer"
               title="Gestionar fuentes de datos y auditoría"
             >
-              <Radio className={`w-3.5 h-3.5 ${liveConnected ? 'text-[#4ADE80]' : 'text-[#FBBF24]'}`} />
+              <Radio className={`w-3.5 h-3.5 ${liveConnected ? 'text-[#34D399]' : 'text-[#FBBF24]'}`} />
               <span className="hidden sm:inline">{modeLabel}</span>
-              <span className="px-1.5 py-0.5 rounded-[4px] bg-[#4DA8EC]/15 text-[#93C5FD] border border-[#4DA8EC]/25 text-[10px] font-mono-num flex items-center gap-1">
+              <span className="pl-1.5 ml-0.5 border-l border-white/10 text-[#94A3B8] text-[11px] font-mono-num flex items-center gap-1" title="Hallazgos de auditoría">
                 <ShieldCheck className="w-3 h-3" />
                 {dataset?.auditFindings?.length || 0}
               </span>
@@ -558,9 +651,19 @@ export default function App() {
 
             <button
               type="button"
+              onClick={() => setTheme(t => (t === 'dark' ? 'light' : 'dark'))}
+              className="inline-flex items-center justify-center w-[30px] h-[30px] rounded-[7px] btn-ghost cursor-pointer transition"
+              title={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+              aria-label={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+            >
+              {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-[#94A3B8]" /> : <Moon className="w-3.5 h-3.5 text-[#94A3B8]" />}
+            </button>
+
+            <button
+              type="button"
               onClick={handleManualReload}
               disabled={refreshing}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg btn-glow-primary text-xs font-semibold transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 h-[30px] rounded-[7px] btn-glow-primary text-[12px] font-medium transition cursor-pointer disabled:opacity-70"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">Sincronizar</span>
@@ -568,8 +671,8 @@ export default function App() {
           </div>
         </header>
 
-        {/* Panel Vertical Contextual de Filtros + Canvas de Precisión PUCP */}
-        <div className="flex-1 flex flex-col lg:flex-row min-w-0 min-h-0 overflow-hidden dashboard-canvas lg:rounded-tl-2xl lg:border-t lg:border-l border-white/[0.06]">
+        {/* Barra de filtros contextual + lienzo */}
+        <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden dashboard-canvas">
           {!isSemaforoFlow && (
             <FilterPanel
               activeModule={activeModule}
@@ -579,25 +682,57 @@ export default function App() {
               counts={scopeCounts}
               onReset={() => setFilters(INITIAL_FILTERS)}
               collapsed={filterPanelCollapsed}
+              searchInputRef={searchInputRef}
+              activeChips={activeFilterPills}
             />
           )}
 
           <main className="flex-1 p-3 min-w-0 min-h-0 flex flex-col overflow-y-auto lg:overflow-hidden">
+            {filterPanelCollapsed && activeFilterPills.length > 0 && (
+              <div className="mb-2 px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-card)] flex flex-wrap items-center justify-between gap-2 text-[11px] shrink-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[#94A3B8] font-semibold text-[10px] uppercase tracking-wide mr-1">
+                    Filtros activos ({scopeCounts?.filtered ?? 0}/{scopeCounts?.total ?? 0}):
+                  </span>
+                  {activeFilterPills.map(pill => (
+                    <button
+                      key={pill.key}
+                      type="button"
+                      onClick={pill.clear}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--accent-soft)] border border-[#3B82F6]/30 text-[#BFDBFE] hover:text-white text-[11px] font-medium cursor-pointer transition"
+                    >
+                      <span>{pill.label}</span>
+                      <X className="w-3 h-3" />
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFilters(INITIAL_FILTERS)}
+                  className="text-[11px] font-medium text-[#94A3B8] hover:text-white cursor-pointer shrink-0"
+                >
+                  Limpiar todo
+                </button>
+              </div>
+            )}
+
             {loading ? (
-              <div className="h-full flex flex-col items-center justify-center gap-3 text-slate-200">
-                <RefreshCw className="w-7 h-7 animate-spin text-[#38BDF8]" />
+              <div className="h-full flex flex-col items-center justify-center gap-3 text-[#94A3B8]">
+                <RefreshCw className="w-6 h-6 animate-spin text-[#3B82F6]" />
                 <p className="text-sm font-medium">
                   Procesando CONVERSIONES META 4 - V2 y bases académicas PUCP...
                 </p>
               </div>
             ) : (
-              <>
+              <div key={activeModule} className="flex-1 min-h-0 flex flex-col animate-view-enter">
                 {activeModule === 'executive' && (
                   <ExecutiveSummaryView
                     cohorts={filteredCohorts}
                     monthlySnapshots={filteredMonthly}
-                    onNavigate={module => {
-                      if (module === 'semaforo') setSemaforoMes('ACUMULADO');
+                    activeTematica={filters.tematica}
+                    onToggleTematica={handleToggleTematica}
+                    onNavigate={(module, mesKey) => {
+                      if (module === 'semaforo') setSemaforoMes(mesKey || 'ACUMULADO');
                       if (module === 'investment') setFilters(prev => ({ ...prev, budgetScope: 'all' }));
                       if (module === 'profitability') setFilters(prev => ({ ...prev, roiScope: 'all' }));
                       setActiveModule(module);
@@ -645,7 +780,7 @@ export default function App() {
                     filteredHistory={filteredHistory}
                   />
                 )}
-              </>
+              </div>
             )}
           </main>
         </div>

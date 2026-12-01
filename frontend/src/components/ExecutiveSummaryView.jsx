@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Megaphone,
   Users,
@@ -7,8 +7,12 @@ import {
   TrendingUp,
   ArrowRight,
   ArrowUpRight,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
   Gauge,
-  Wallet
+  Wallet,
+  X
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -34,7 +38,23 @@ import {
   getRoiRoasStatus
 } from '../utils/formatters.js';
 
-export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = [], onNavigate }) {
+export default function ExecutiveSummaryView({
+  cohorts = [],
+  monthlySnapshots = [],
+  onNavigate,
+  activeTematica = 'ALL',
+  onToggleTematica
+}) {
+  const [themeSort, setThemeSort] = useState({ key: 'ingresoReal', dir: 'desc' });
+  const [pinnedMonth, setPinnedMonth] = useState(null);
+
+  const handleSortTheme = key => {
+    setThemeSort(prev =>
+      prev.key === key
+        ? { key, dir: prev.dir === 'desc' ? 'asc' : 'desc' }
+        : { key, dir: 'desc' }
+    );
+  };
   const summary = useMemo(() => {
     const totalLeadsCohortes = cohorts.reduce((acc, c) => acc + c.leadsEfectivos, 0);
     const totalLeadsMetaPuro = cohorts.reduce((acc, c) => acc + c.leadsMeta, 0);
@@ -182,9 +202,41 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
 
   const roiStatus = getRoiRoasStatus(summary.roas);
 
+  const sortedThemes = useMemo(() => {
+    const mult = themeSort.dir === 'asc' ? 1 : -1;
+    return [...summary.byTheme].sort((a, b) => ((a[themeSort.key] || 0) - (b[themeSort.key] || 0)) * mult);
+  }, [summary.byTheme, themeSort]);
+
+  const maxThemeMetric = useMemo(() => {
+    const key = themeSort.key;
+    return Math.max(1e-6, ...sortedThemes.map(t => Number(t[key]) || 0));
+  }, [sortedThemes, themeSort.key]);
+
+  const activePinnedMonth = useMemo(() => {
+    if (!pinnedMonth) return null;
+    return summary.monthlyTrend.find(m => m.mesKey === pinnedMonth.mesKey) || null;
+  }, [pinnedMonth, summary.monthlyTrend]);
+
+  const renderSortIcon = key => {
+    if (themeSort.key !== key) return <ArrowUpDown className="w-2.5 h-2.5 opacity-45" />;
+    return themeSort.dir === 'desc' ? (
+      <ArrowDown className="w-2.5 h-2.5 text-[#38BDF8]" />
+    ) : (
+      <ArrowUp className="w-2.5 h-2.5 text-[#38BDF8]" />
+    );
+  };
+
+  const barMetricLabels = {
+    ingresoReal: 'Ingreso',
+    leads: 'Leads',
+    matriculados: 'Matrículas',
+    gasto: 'Inversión',
+    roas: 'ROAS'
+  };
+
   return (
     <div className="h-full flex flex-col gap-2.5 min-h-0">
-      {/* Fila 1: 5 KPIs Norte Ejecutivos */}
+      {/* Fila 1: 5 KPIs Norte Ejecutivos con drill-down */}
       <div className="shrink-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
         <ContosoKpiCard
           title="Inversión Meta"
@@ -195,6 +247,8 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
           sparkColor="#38BDF8"
           accentBorderColor="#38BDF8"
           sparkValues={summary.monthlyTrend.map(m => m.gasto)}
+          onClick={() => onNavigate('investment')}
+          actionHint="Ver detalle en Control de Inversión"
         />
 
         <ContosoKpiCard
@@ -206,6 +260,8 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
           sparkColor="#60A5FA"
           accentBorderColor="#60A5FA"
           sparkValues={summary.monthlyTrend.map(m => m.leads)}
+          onClick={() => onNavigate('acquisition')}
+          actionHint="Ver detalle en Campañas"
         />
 
         <ContosoKpiCard
@@ -218,6 +274,8 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
           sparkColor="#818CF8"
           accentBorderColor="#818CF8"
           sparkValues={summary.monthlyTrend.map(m => m.matriculados)}
+          onClick={() => onNavigate('semaforo')}
+          actionHint="Ver seguimiento en Semáforo"
         />
 
         <ContosoKpiCard
@@ -228,6 +286,8 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
           icon={DollarSign}
           sparkColor="#2DD4BF"
           accentBorderColor="#2DD4BF"
+          onClick={() => onNavigate('performance')}
+          actionHint="Ver detalle en Productos e Histórico"
         />
 
         <ContosoKpiCard
@@ -238,6 +298,8 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
           icon={TrendingUp}
           sparkColor={roiStatus.level === 'green' ? '#34D399' : '#F87171'}
           accentBorderColor={roiStatus.level === 'green' ? '#34D399' : '#F87171'}
+          onClick={() => onNavigate('profitability')}
+          actionHint="Ver detalle en Rentabilidad (ROI/ROAS)"
         />
       </div>
 
@@ -245,24 +307,52 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
       <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2.5">
         {/* Columna Izquierda: Tendencia Mensual Ejecutiva + 3 Tarjetas de Salud de Cartera */}
         <div className="lg:col-span-5 flex flex-col gap-2.5 min-h-0">
-          <div className="flex-1 min-h-0 dashboard-card p-3 flex flex-col">
+          <div className="flex-1 min-h-0 dashboard-card p-3.5 flex flex-col">
             <div className="flex items-center justify-between gap-2 mb-1.5 shrink-0">
               <div>
-                <h3 className="text-xs font-bold text-[#F1F5F9]">
+                <h3 className="card-title">
                   Tendencia Mensual: Inversión vs. Matrículas
                 </h3>
-                <p className="text-[10px] text-[#94A3B8]">
-                  Evolución mensual · Mar–Nov 2026
+                <p className="card-subtitle">
+                  Haz clic en un mes para fijar detalle o abrir su Semáforo
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigate('acquisition')}
-                className="text-[11px] font-semibold text-[#4DA8EC] hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
+                className="text-[11px] font-semibold text-[#4DA8EC] hover:text-[#7DD3FC] hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0 transition"
               >
                 Campañas <ArrowRight className="w-3 h-3" />
               </button>
             </div>
+
+            {activePinnedMonth && (
+              <div className="mb-1.5 px-2.5 py-1 rounded-lg bg-[#0C1528] border border-[#38BDF8]/35 flex items-center justify-between gap-2 text-[10.5px] shrink-0">
+                <div className="flex items-center gap-2 min-w-0 truncate">
+                  <span className="font-bold text-[#38BDF8]">{activePinnedMonth.mes} 2026</span>
+                  <span className="text-[#CBD5E1] font-mono-num">
+                    {formatCurrency(activePinnedMonth.gasto, 0)} · {formatInt(activePinnedMonth.matriculados)} mat. · {formatInt(activePinnedMonth.leads)} leads
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('semaforo', activePinnedMonth.mesKey)}
+                    className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded bg-[#38BDF8]/15 hover:bg-[#38BDF8]/25 text-[#7DD3FC] font-semibold cursor-pointer transition"
+                  >
+                    Semáforo <ArrowUpRight className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPinnedMonth(null)}
+                    className="p-0.5 rounded text-[#94A3B8] hover:text-white hover:bg-white/10 cursor-pointer"
+                    title="Quitar selección de mes"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div className="flex-1 min-h-[170px]">
               {summary.monthlyTrend.length === 0 ? (
@@ -271,12 +361,21 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
-                  <ComposedChart data={summary.monthlyTrend} margin={{ top: 8, right: 6, left: -8, bottom: 0 }}>
+                  <ComposedChart
+                    data={summary.monthlyTrend}
+                    margin={{ top: 8, right: 6, left: -8, bottom: 0 }}
+                    onClick={state => {
+                      const row = state?.activePayload?.[0]?.payload;
+                      if (row?.mesKey) {
+                        setPinnedMonth(prev => (prev?.mesKey === row.mesKey ? null : row));
+                      }
+                    }}
+                    className="cursor-pointer"
+                  >
                     <defs>
                       <linearGradient id="spendBarGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#22D3EE" stopOpacity="0.95" />
-                        <stop offset="50%" stopColor="#3B82F6" stopOpacity="0.85" />
-                        <stop offset="100%" stopColor="#6366F1" stopOpacity="0.65" />
+                        <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.9" />
+                        <stop offset="100%" stopColor="#3B82F6" stopOpacity="0.55" />
                       </linearGradient>
                       <linearGradient id="matAreaGrad" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor="#22D3EE" stopOpacity="0.18" />
@@ -286,12 +385,12 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
                         <feDropShadow dx="0" dy="0" stdDeviation="3" floodColor="#22D3EE" floodOpacity="0.75" />
                       </filter>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.10)" vertical={false} />
-                    <XAxis dataKey="mes" tick={{ fontSize: 10, fill: '#CBD5E1' }} axisLine={false} tickLine={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.08)" vertical={false} />
+                    <XAxis dataKey="mes" tick={{ fontSize: 10, fill: '#7C8BA1' }} axisLine={false} tickLine={false} />
                     <YAxis
                       yAxisId="left"
                       tickFormatter={v => (v === 0 ? '0' : v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))}
-                      tick={{ fontSize: 10, fill: '#CBD5E1' }}
+                      tick={{ fontSize: 10, fill: '#7C8BA1' }}
                       axisLine={false}
                       tickLine={false}
                       width={38}
@@ -306,20 +405,22 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
                       width={32}
                     />
                     <Tooltip
+                      cursor={{ fill: 'rgba(56, 189, 248, 0.09)' }}
                       content={({ active, payload, label }) => {
                         if (!active || !payload?.length) return null;
                         const row = payload[0]?.payload;
                         return (
-                          <div className="rounded-lg bg-[#0B1124]/95 border border-[#38BDF8]/40 px-3 py-2 text-[11px] text-[#F1F5F9] shadow-xl space-y-0.5 backdrop-blur-md">
-                            <div className="font-bold text-[#38BDF8]">{label} 2026</div>
+                          <div className="chart-tooltip px-3 py-2 text-[11px] text-[#E6EBF2] space-y-0.5">
+                            <div className="font-semibold text-[#94A3B8]">{label} 2026</div>
                             <div>Inversión: <span className="font-mono-num font-bold">{formatCurrency(row?.gasto || 0, 0)}</span></div>
                             <div>Matrículas: <span className="font-mono-num font-bold text-[#22D3EE]">{formatInt(row?.matriculados || 0)}</span></div>
                             <div>Leads: <span className="font-mono-num font-semibold text-[#CBD5E1]">{formatInt(row?.leads || 0)}</span> · CPL: <span className="font-mono-num font-bold text-[#4ADE80]">{formatCurrency(row?.cpl || 0, 2)}</span></div>
+                            <div className="pt-0.5 text-[9.5px] text-[#94A3B8]">Clic para fijar mes e ir a Semáforo</div>
                           </div>
                         );
                       }}
                     />
-                    <Legend wrapperStyle={{ fontSize: '10.5px', color: '#CBD5E1' }} />
+                    <Legend iconType="circle" iconSize={7} wrapperStyle={{ fontSize: '11px', color: '#94A3B8', paddingTop: 4 }} />
                     <Bar
                       yAxisId="left"
                       dataKey="gasto"
@@ -337,8 +438,8 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
                       stroke="#22D3EE"
                       strokeWidth={2.5}
                       fill="url(#matAreaGrad)"
-                      style={{ filter: 'drop-shadow(0 0 6px rgba(34, 211, 238, 0.8))' }}
-                      dot={{ r: 3.5, fill: '#22D3EE', stroke: '#0D1428', strokeWidth: 1.5 }}
+                      dot={{ r: 3, fill: '#22D3EE', stroke: '#101A2E', strokeWidth: 1.5 }}
+                      activeDot={{ r: 5.5, fill: '#38BDF8', stroke: '#FFFFFF', strokeWidth: 2 }}
                       isAnimationActive={false}
                     />
                   </ComposedChart>
@@ -347,16 +448,16 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
             </div>
           </div>
 
-          {/* 3 Tarjetas de Salud de Cartera con acabado luminoso */}
+          {/* 3 Tarjetas de Salud de Cartera */}
           <div className="shrink-0 grid grid-cols-1 sm:grid-cols-3 gap-2">
             <button
               type="button"
               onClick={() => onNavigate('semaforo')}
-              className="rounded-xl p-2.5 text-left transition cursor-pointer group flex flex-col justify-between"
+              className="rounded-[10px] p-2.5 text-left transition-colors duration-150 hover:!bg-[var(--bg-card-hover)] cursor-pointer group flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399]"
               style={{
-                background: 'radial-gradient(circle at top left, rgba(52, 211, 153, 0.16), #162038 75%)',
-                border: '1px solid rgba(52, 211, 153, 0.45)',
-                boxShadow: '0 0 14px rgba(52, 211, 153, 0.12)'
+                background: 'var(--bg-card)',
+                border: '1px solid var(--border-card)',
+                boxShadow: 'inset 0 2px 0 rgba(52, 211, 153, 0.7)'
               }}
             >
               <div className="flex items-center justify-between gap-1 text-[10px] font-semibold text-[#CBD5E1] w-full">
@@ -366,7 +467,7 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
                 </span>
                 <ArrowUpRight className="w-3.5 h-3.5 text-[#34D399] opacity-80 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition shrink-0" />
               </div>
-              <div className="mt-1 text-base font-extrabold font-mono-num text-white">
+              <div className="mt-1 text-base font-semibold font-mono-num text-white">
                 {summary.matGreenCount} / {summary.totalPrograms}
               </div>
               <div className="text-[9.5px] text-[#34D399] font-medium whitespace-nowrap">
@@ -377,11 +478,11 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
             <button
               type="button"
               onClick={() => onNavigate('investment')}
-              className="rounded-xl p-2.5 text-left transition cursor-pointer group flex flex-col justify-between"
+              className="rounded-[10px] p-2.5 text-left transition-colors duration-150 hover:!bg-[var(--bg-card-hover)] cursor-pointer group flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F87171]"
               style={{
-                background: 'radial-gradient(circle at top left, rgba(248, 113, 113, 0.16), #162038 75%)',
-                border: '1px solid rgba(248, 113, 113, 0.45)',
-                boxShadow: '0 0 14px rgba(248, 113, 113, 0.12)'
+                background: 'var(--bg-card)',
+                border: '1px solid var(--border-card)',
+                boxShadow: 'inset 0 2px 0 rgba(248, 113, 113, 0.7)'
               }}
             >
               <div className="flex items-center justify-between gap-1 text-[10px] font-semibold text-[#FCA5A5] w-full">
@@ -391,7 +492,7 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
                 </span>
                 <ArrowUpRight className="w-3.5 h-3.5 text-[#F87171] opacity-80 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition shrink-0" />
               </div>
-              <div className="mt-1 text-base font-extrabold font-mono-num text-white">
+              <div className="mt-1 text-base font-semibold font-mono-num text-white">
                 {summary.overBudgetCount} prog.
               </div>
               <div className="text-[9.5px] text-[#FCA5A5] font-medium whitespace-nowrap">
@@ -402,11 +503,11 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
             <button
               type="button"
               onClick={() => onNavigate('profitability')}
-              className="rounded-xl p-2.5 text-left transition cursor-pointer group flex flex-col justify-between"
+              className="rounded-[10px] p-2.5 text-left transition-colors duration-150 hover:!bg-[var(--bg-card-hover)] cursor-pointer group flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2DD4BF]"
               style={{
-                background: 'radial-gradient(circle at top left, rgba(45, 212, 191, 0.16), #162038 75%)',
-                border: '1px solid rgba(45, 212, 191, 0.45)',
-                boxShadow: '0 0 14px rgba(45, 212, 191, 0.12)'
+                background: 'var(--bg-card)',
+                border: '1px solid var(--border-card)',
+                boxShadow: 'inset 0 2px 0 rgba(45, 212, 191, 0.7)'
               }}
             >
               <div className="flex items-center justify-between gap-1 text-[10px] font-semibold text-[#99F6E4] w-full">
@@ -416,7 +517,7 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
                 </span>
                 <ArrowUpRight className="w-3.5 h-3.5 text-[#2DD4BF] opacity-80 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition shrink-0" />
               </div>
-              <div className="mt-1 text-base font-extrabold font-mono-num text-white">
+              <div className="mt-1 text-base font-semibold font-mono-num text-white">
                 {summary.profitableCount} / {summary.activeRoasCount}
               </div>
               <div className="text-[9.5px] text-[#5EEAD4] font-medium whitespace-nowrap">
@@ -428,62 +529,124 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
 
         {/* Columna Derecha: Desempeño por Temática de Producto */}
         <div className="lg:col-span-7 flex flex-col min-h-0">
-          <div className="flex-1 min-h-0 dashboard-card p-3 flex flex-col">
+          <div className="flex-1 min-h-0 dashboard-card p-3.5 flex flex-col">
             <div className="flex items-center justify-between gap-2 mb-1.5 shrink-0">
-              <div>
-                <h3 className="text-xs font-bold text-[#F1F5F9]">
+              <div className="min-w-0">
+                <h3 className="card-title">
                   Desempeño por Temática de Producto
                 </h3>
-                <p className="text-[10px] text-[#94A3B8]">
-                  Visión consolidada por línea de negocio: Leads, Matrículas, Inversión, Ingreso Real y ROAS
+                <p className="card-subtitle truncate">
+                  Clic en una fila para filtrar todo el dashboard · Clic en columnas para ordenar
                 </p>
               </div>
-              <span className="text-[10px] font-semibold text-[#94A3B8] shrink-0">
-                {summary.byTheme.length} temáticas
-              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {activeTematica !== 'ALL' && onToggleTematica && (
+                  <button
+                    type="button"
+                    onClick={() => onToggleTematica(activeTematica)}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#38BDF8]/15 border border-[#38BDF8]/40 text-[#7DD3FC] hover:bg-[#38BDF8]/25 text-[10px] font-semibold cursor-pointer transition"
+                    title="Quitar filtro de temática"
+                  >
+                    <span>{activeTematica}</span>
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+                <span className="text-[10px] font-semibold text-[#94A3B8]">
+                  {sortedThemes.length} temáticas
+                </span>
+              </div>
             </div>
 
-            <div className="grid grid-cols-[106px_minmax(40px,1fr)_38px_30px_50px_54px_42px] gap-1.5 items-center text-[9px] font-bold uppercase text-[#94A3B8] border-b border-white/[0.06] pb-1.5 mb-1 shrink-0 px-1">
+            <div className="grid grid-cols-[106px_minmax(40px,1fr)_44px_38px_54px_58px_46px] gap-1.5 items-center text-[9px] font-bold uppercase text-[#94A3B8] border-b border-white/[0.06] pb-1.5 mb-1 shrink-0 px-1">
               <span>Temática</span>
-              <span>Ingreso</span>
-              <span className="text-right">Leads</span>
-              <span className="text-right">Mat.</span>
-              <span className="text-right">Invers.</span>
-              <span className="text-right">Ingreso</span>
-              <span className="text-right">ROAS</span>
+              <span className="text-[#7DD3FC]">Barra ({barMetricLabels[themeSort.key]})</span>
+              <button
+                type="button"
+                onClick={() => handleSortTheme('leads')}
+                className="inline-flex items-center justify-end gap-0.5 hover:text-white cursor-pointer transition"
+                title="Ordenar por Leads"
+              >
+                <span>Leads</span>
+                {renderSortIcon('leads')}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSortTheme('matriculados')}
+                className="inline-flex items-center justify-end gap-0.5 hover:text-white cursor-pointer transition"
+                title="Ordenar por Matrículas"
+              >
+                <span>Mat.</span>
+                {renderSortIcon('matriculados')}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSortTheme('gasto')}
+                className="inline-flex items-center justify-end gap-0.5 hover:text-white cursor-pointer transition"
+                title="Ordenar por Inversión"
+              >
+                <span>Inv.</span>
+                {renderSortIcon('gasto')}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSortTheme('ingresoReal')}
+                className="inline-flex items-center justify-end gap-0.5 hover:text-white cursor-pointer transition"
+                title="Ordenar por Ingreso Real"
+              >
+                <span>Ingr.</span>
+                {renderSortIcon('ingresoReal')}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSortTheme('roas')}
+                className="inline-flex items-center justify-end gap-0.5 hover:text-white cursor-pointer transition"
+                title="Ordenar por ROAS"
+              >
+                <span>ROAS</span>
+                {renderSortIcon('roas')}
+              </button>
             </div>
 
             <div className="flex-1 min-h-0 flex flex-col justify-between overflow-y-auto pr-0.5">
-              {summary.byTheme.map((t, idx) => {
-                const barPct = t.ingresoReal > 0 ? Math.max(4, (t.ingresoReal / summary.maxThemeIngreso) * 100) : 2;
+              {sortedThemes.map((t, idx) => {
+                const activeVal = Number(t[themeSort.key]) || 0;
+                const barPct = activeVal > 0 ? Math.max(4, (activeVal / maxThemeMetric) * 100) : 2;
                 const roasSt = getRoiRoasStatus(t.roas);
-                const isLeader = idx === 0;
+                const isLeader = idx === 0 && themeSort.dir === 'desc';
+                const isSelected = activeTematica === t.tematica;
                 return (
-                  <div
+                  <button
                     key={t.tematica}
-                    className="grid grid-cols-[106px_minmax(40px,1fr)_38px_30px_50px_54px_42px] gap-1.5 items-center px-1 py-1.5 border-b border-slate-400/[0.08] last:border-b-0 hover:bg-white/[0.03] text-[10px] transition-colors"
-                    title={`${t.tematica} (${t.programas} prog.) · Leads: ${formatInt(t.leads)} · Matrículas: ${formatInt(t.matriculados)} · Inversión: ${formatCurrency(t.gasto, 0)} · Ingreso: ${formatCurrency(t.ingresoReal, 0)} · ROAS: ${formatRoas(t.roas)}`}
+                    type="button"
+                    onClick={() => onToggleTematica && onToggleTematica(t.tematica)}
+                    className={`w-full text-left grid grid-cols-[106px_minmax(40px,1fr)_44px_38px_54px_58px_46px] gap-1.5 items-center px-1.5 py-1.5 rounded-lg border-b border-slate-400/[0.08] last:border-b-0 text-[10px] transition-all duration-150 cursor-pointer group ${
+                      isSelected
+                        ? 'bg-[#38BDF8]/15 ring-1 ring-[#38BDF8]/45'
+                        : 'hover:bg-white/[0.05]'
+                    }`}
+                    title={`${t.tematica} (${t.programas} prog.) · Clic para ${isSelected ? 'quitar filtro' : 'filtrar por esta temática'}`}
                   >
                     <div className="min-w-0">
                       <ThemeBadge tematica={t.tematica} color={t.color} />
                     </div>
                     <div className="w-full h-2 bg-[#1E2946] rounded-full overflow-hidden">
                       <div
-                        className="h-full rounded-full"
+                        className="h-full rounded-full transition-all duration-300"
                         style={{
                           width: `${barPct}%`,
-                          background: 'linear-gradient(90deg, #3B82F6 0%, #22D3EE 100%)',
-                          boxShadow: '0 0 10px rgba(34, 211, 238, 0.35)'
+                          background: isSelected
+                            ? '#60A5FA'
+                            : '#3B82F6'
                         }}
                       />
                     </div>
-                    <span className="font-mono-num text-right text-[#94A3B8] font-medium">
+                    <span className="font-mono-num text-right text-[#94A3B8] group-hover:text-slate-200 font-medium">
                       {formatInt(t.leads)}
                     </span>
                     <span className="font-mono-num text-right font-bold text-[#F1F5F9]">
                       {formatInt(t.matriculados)}
                     </span>
-                    <span className="font-mono-num text-right text-[#94A3B8]">
+                    <span className="font-mono-num text-right text-[#94A3B8] group-hover:text-slate-200">
                       {formatCompactCurrency(t.gasto)}
                     </span>
                     <span className={`font-mono-num text-right font-bold ${isLeader ? 'text-[#4DA8EC]' : 'text-[#F1F5F9]'}`}>
@@ -495,7 +658,7 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
                     >
                       {formatRoas(t.roas)}
                     </span>
-                  </div>
+                  </button>
                 );
               })}
             </div>

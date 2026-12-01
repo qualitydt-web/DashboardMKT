@@ -2,10 +2,9 @@ import React, { useMemo, useState } from 'react';
 import {
   ResponsiveContainer,
   BarChart,
+  LabelList,
   Bar,
   Cell,
-  ScatterChart,
-  Scatter,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -15,19 +14,20 @@ import {
 import { BarChart3, Table2 } from 'lucide-react';
 import DataTable from './DataTable.jsx';
 import ThemeBadge from './ThemeBadge.jsx';
+import ProductStatsPanel from './ProductStatsPanel.jsx';
 import {
   formatCurrency,
   formatCompactCurrency,
   formatInt,
   formatRoas,
   getRoiRoasStatus,
-  kpiGlowStyle
-} from '../utils/formatters.js';
+  kpiGlowStyle, CHART_TOOLTIP } from '../utils/formatters.js';
 import { hasComparableReturn, ratio, sumBy } from '../utils/dashboardMetrics.js';
 
 export default function ProfitabilityView({ cohorts }) {
   const [subView, setSubView] = useState('charts');
-  const [rankMode, setRankMode] = useState('contrast'); // 'contrast' | 'top_green' | 'low_red'
+  const [rankMode, setRankMode] = useState('all');
+  const [selectedCode, setSelectedCode] = useState(null); // 'all' | 'contrast' | 'top_green' | 'low_red'
   const stats = useMemo(() => {
     const withMeta = cohorts.filter(hasComparableReturn);
     const totalGastado = sumBy(withMeta, 'gastoMeta');
@@ -52,7 +52,10 @@ export default function ProfitabilityView({ cohorts }) {
       });
 
     let rankingData = [];
-    if (rankMode === 'top_green') {
+    if (rankMode === 'all') {
+      // Todas las ediciones con pauta e ingreso reportado: verdes primero, luego rojas
+      rankingData = [...greens, ...reds];
+    } else if (rankMode === 'top_green') {
       rankingData = greens.slice(0, 12);
     } else if (rankMode === 'low_red') {
       rankingData = reds.slice(0, 12);
@@ -76,6 +79,7 @@ export default function ProfitabilityView({ cohorts }) {
       greensCount: greens.length,
       redsCount: reds.length,
       rankingChart,
+      sinIngresoCount: cohorts.filter(c => c.gastoMeta > 0 && !hasComparableReturn(c)).length,
       scatterGreen: greens,
       scatterRed: reds,
       maxSpend: Math.max(0, ...withMeta.map(c => c.gastoMeta))
@@ -83,6 +87,15 @@ export default function ProfitabilityView({ cohorts }) {
   }, [cohorts, rankMode]);
 
   const portfolioRoiSt = getRoiRoasStatus(stats.roas);
+  const rankedAll = [...stats.scatterGreen, ...stats.scatterRed].sort((a, b) => b.roas - a.roas);
+  // Sin selección explícita se muestra la primera edición del ranking visible
+  const selectedCohort =
+    (selectedCode && rankedAll.find(c => c.codificacion === selectedCode)) ||
+    rankedAll.find(c => c.codificacion === stats.rankingChart[0]?.cod) ||
+    null;
+  const activeCode = selectedCohort?.codificacion || null;
+  const selectedRank = selectedCohort ? rankedAll.indexOf(selectedCohort) + 1 : null;
+  const toggleSelect = code => setSelectedCode(code);
 
   const columns = [
     {
@@ -171,12 +184,12 @@ export default function ProfitabilityView({ cohorts }) {
             ● Bajo el umbral &lt;10x ({stats.redsCount})
           </span>
         </div>
-        <div className="inline-flex rounded-xl bg-[#0F1733]/90 border border-white/[0.06] p-0.5 shrink-0">
+        <div className="seg shrink-0">
           <button
             type="button"
             onClick={() => setSubView('charts')}
             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition ${
-              subView === 'charts' ? 'btn-glow-primary text-white' : 'text-slate-300 hover:bg-white/10'
+              subView === 'charts' ? 'seg-btn seg-btn-active' : 'seg-btn'
             }`}
           >
             <BarChart3 className="w-3.5 h-3.5" />
@@ -186,7 +199,7 @@ export default function ProfitabilityView({ cohorts }) {
             type="button"
             onClick={() => setSubView('table')}
             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition ${
-              subView === 'table' ? 'btn-glow-primary text-white' : 'text-slate-300 hover:bg-white/10'
+              subView === 'table' ? 'seg-btn seg-btn-active' : 'seg-btn'
             }`}
           >
             <Table2 className="w-3.5 h-3.5" />
@@ -206,10 +219,9 @@ export default function ProfitabilityView({ cohorts }) {
           const color = card.color && card.value !== null;
           return (
             <div key={card.title} className="px-3 py-2.5" style={kpiGlowStyle(card.accent)}>
-              <div className={`text-[10px] font-semibold uppercase truncate ${color ? portfolioRoiSt.text : 'text-[#94A3B8]'}`}>{card.title}</div>
+              <div className={`text-[11px] font-medium truncate ${color ? portfolioRoiSt.text : 'text-[#94A3B8]'}`}>{card.title}</div>
               <div
-                className={`mt-0.5 text-sm xl:text-base font-bold font-mono-num whitespace-nowrap ${color ? portfolioRoiSt.text : 'text-white'}`}
-                style={{ textShadow: '0 0 16px rgba(255, 255, 255, 0.15)' }}
+                className={`mt-0.5 text-sm xl:text-base font-semibold font-mono-num whitespace-nowrap ${color ? portfolioRoiSt.text : 'text-white'}`}
               >
                 {card.value === null ? '—' : card.format(card.value)}
               </div>
@@ -217,24 +229,29 @@ export default function ProfitabilityView({ cohorts }) {
           );
         })}
       </div>
-      <p className="text-[10px] text-slate-400">
+      <p className="card-subtitle">
         Indicadores sobre {stats.greensCount + stats.redsCount} de {cohorts.length} ediciones con pauta e ingreso reportado. El ROI resta solo el gasto Meta.
       </p>
 
       {subView === 'charts' ? (
         <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3">
           {/* Izquierda: Comparativo ROAS Rojo vs Verde */}
-          <div className="lg:col-span-7 dashboard-card p-3 flex flex-col min-h-0">
+          <div className="lg:col-span-7 dashboard-card p-3.5 flex flex-col min-h-0">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5 shrink-0">
               <div>
-                <h3 className="text-xs font-bold text-white">
+                <h3 className="card-title">
                   Semáforo ROAS y ROI: Rentables (Verde) vs. Bajo Retorno (Rojo)
                 </h3>
-                <p className="text-[10px] text-slate-300">Línea punteada en 10x (umbral verde/rojo)</p>
+                <p className="card-subtitle">
+                  {stats.rankingChart.length} ediciones · línea punteada en 10x (umbral verde/rojo)
+                  {rankMode === 'all' && stats.sinIngresoCount > 0 ? ` · ${stats.sinIngresoCount} sin ingreso reportado no se grafican` : ''}
+                  {' · clic en una barra para ver su detalle a la derecha'}
+                </p>
               </div>
-              <div className="inline-flex rounded-lg border border-white/[0.08] p-0.5 bg-[#121A36]/85 text-[10px]">
+              <div className="seg text-[11px]">
                 {[
-                  { id: 'contrast', label: 'Contraste Verde/Rojo' },
+                  { id: 'all', label: `Todos (${stats.greensCount + stats.redsCount})` },
+                  { id: 'contrast', label: 'Contraste' },
                   { id: 'top_green', label: 'Top Verde' },
                   { id: 'low_red', label: 'Alerta Rojo' }
                 ].map(m => (
@@ -242,8 +259,8 @@ export default function ProfitabilityView({ cohorts }) {
                     key={m.id}
                     type="button"
                     onClick={() => setRankMode(m.id)}
-                    className={`px-2 py-0.5 rounded font-semibold cursor-pointer ${
-                      rankMode === m.id ? 'btn-glow-primary text-white' : 'text-slate-300'
+                    className={`px-2.5 py-1 font-medium cursor-pointer ${
+                      rankMode === m.id ? 'seg-btn seg-btn-active' : 'seg-btn'
                     }`}
                   >
                     {m.label}
@@ -252,64 +269,74 @@ export default function ProfitabilityView({ cohorts }) {
               </div>
             </div>
 
-            <div className="flex-1 min-h-[180px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={stats.rankingChart} layout="vertical" margin={{ top: 4, right: 16, left: 6, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.10)" horizontal={false} />
-                  <XAxis type="number" tickFormatter={v => `${v}x`} tick={{ fontSize: 10, fill: '#CBD5E1' }} />
-                  <YAxis type="category" dataKey="cod" interval={0} width={96} tick={{ fontSize: 10, fill: '#FFFFFF', fontWeight: 600 }} />
+            <div className={`flex-1 min-h-[180px] ${rankMode === 'all' ? 'overflow-y-auto pr-1' : ''}`}>
+              <ResponsiveContainer
+                width="100%"
+                height={rankMode === 'all' ? Math.max(180, stats.rankingChart.length * 20 + 36) : '100%'}
+              >
+                <BarChart data={stats.rankingChart} layout="vertical" margin={{ top: 4, right: 36, left: 6, bottom: 4 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.08)" horizontal={false} />
+                  <XAxis type="number" tickFormatter={v => `${v}x`} tick={{ fontSize: 10, fill: '#7C8BA1' }} />
+                  <YAxis
+                    type="category"
+                    dataKey="cod"
+                    interval={0}
+                    width={96}
+                    tick={{ fontSize: 10, fill: '#CBD5E1', fontWeight: 500, cursor: 'pointer' }}
+                    onClick={t => t?.value && toggleSelect(t.value)}
+                  />
                   <Tooltip
+                    cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }}
                     formatter={(v, _n, item) => [
                       `ROAS ${Number(v).toFixed(2)}x (ROI ${item.payload.roi >= 0 ? '+' : ''}${Math.round(item.payload.roi)}%)`,
                       item.payload.cod
                     ]}
-                    contentStyle={{ backgroundColor: '#0B1124', borderColor: '#38BDF8', borderRadius: '8px', color: '#FFFFFF', fontSize: '11px' }}
-                    itemStyle={{ color: '#FFFFFF', fontWeight: 700 }}
-                    labelStyle={{ color: '#38BDF8', fontWeight: 700 }}
+                    contentStyle={CHART_TOOLTIP.contentStyle}
+                    itemStyle={CHART_TOOLTIP.itemStyle}
+                    labelStyle={CHART_TOOLTIP.labelStyle}
                   />
                   <ReferenceLine x={10} stroke="#CBD5E1" strokeDasharray="3 3" />
-                  <Bar dataKey="roas" name="ROAS" radius={[0, 4, 4, 0]} barSize={15} isAnimationActive={false}>
+                  <Bar
+                    dataKey="roas"
+                    name="ROAS"
+                    radius={[0, 3, 3, 0]}
+                    barSize={rankMode === 'all' ? 11 : 15}
+                    isAnimationActive={false}
+                    cursor="pointer"
+                    onClick={entry => { const code = entry?.payload?.cod || entry?.cod; if (code) toggleSelect(code); }}
+                  >
                     {stats.rankingChart.map((entry, idx) => (
-                      <Cell key={idx} fill={getRoiRoasStatus(entry.roas).color} />
+                      <Cell
+                        key={idx}
+                        fill={getRoiRoasStatus(entry.roas).color}
+                        fillOpacity={activeCode && activeCode !== entry.cod ? 0.35 : 1}
+                      />
                     ))}
+                    <LabelList
+                      dataKey="roas"
+                      position="right"
+                      formatter={v => `${Number(v).toFixed(1)}x`}
+                      style={{ fontSize: 9.5, fill: '#94A3B8' }}
+                    />
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </div>
 
-          <div className="lg:col-span-5 dashboard-card p-3 flex flex-col min-h-[245px]">
-            <h3 className="text-xs font-bold text-white">Gasto Meta vs. ingreso real por edición</h3>
-            <p className="text-[10px] text-slate-400">La línea marca el ingreso equivalente a 10 veces el gasto.</p>
-            <div className="flex-1 min-h-[195px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <ScatterChart margin={{ top: 8, right: 12, bottom: 10, left: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.10)" />
-                  <XAxis type="number" dataKey="gastoMeta" name="Gasto Meta" tickFormatter={formatCompactCurrency} tick={{ fontSize: 10, fill: '#CBD5E1' }} />
-                  <YAxis type="number" dataKey="ingresoReal" name="Ingreso Real" tickFormatter={formatCompactCurrency} tick={{ fontSize: 10, fill: '#CBD5E1' }} width={65} />
-                  <ReferenceLine ifOverflow="extendDomain" segment={[{ x: 0, y: 0 }, { x: stats.maxSpend, y: stats.maxSpend * 10 }]}
-                    stroke="#CBD5E1" strokeDasharray="3 3" />
-                  <Tooltip
-                    cursor={{ strokeDasharray: '3 3' }}
-                    content={({ active, payload }) => {
-                      if (!active || !payload?.length) return null;
-                      const edition = payload[0].payload;
-                      return (
-                        <div className="bg-[#121A36]/85 p-2 rounded-lg border border-white/[0.08] shadow-md text-xs text-white">
-                          <div className="font-bold text-sky-300">{edition.codificacion}</div>
-                          <div className="text-slate-300 max-w-[190px] truncate mb-1">{edition.programa}</div>
-                          <div>Gasto Meta {formatCurrency(edition.gastoMeta, 2)}</div>
-                          <div>Ingreso real {formatCurrency(edition.ingresoReal, 2)}</div>
-                          <div>ROAS referencial {formatRoas(edition.roas)}</div>
-                        </div>
-                      );
-                    }}
-                  />
-                  <Scatter name="Verde (≥10x)" data={stats.scatterGreen} fill="#0D9E56" fillOpacity={0.85} isAnimationActive={false} />
-                  <Scatter name="Rojo (<10x)" data={stats.scatterRed} fill="#DC2626" fillOpacity={0.88} isAnimationActive={false} />
-                </ScatterChart>
-              </ResponsiveContainer>
-            </div>
+          <div className="lg:col-span-5 dashboard-card p-3.5 flex flex-col min-h-[245px]">
+            {selectedCohort ? (
+              <ProductStatsPanel
+                cohort={selectedCohort}
+                rank={selectedRank}
+                total={rankedAll.length}
+                portfolioRoas={stats.roas}
+              />
+            ) : (
+              <div className="flex-1 flex items-center justify-center text-[12px] text-[#94A3B8]">
+                Sin ediciones con ingreso reportado para los filtros actuales.
+              </div>
+            )}
           </div>
         </div>
       ) : (

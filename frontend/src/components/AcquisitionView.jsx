@@ -3,11 +3,11 @@ import { Area, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, 
 import { BarChart3, Table2 } from 'lucide-react';
 import DataTable from './DataTable.jsx';
 import ThemeBadge from './ThemeBadge.jsx';
-import { formatCurrency, formatInt, formatPct, kpiGlowStyle } from '../utils/formatters.js';
+import { formatCurrency, formatInt, formatPct, kpiGlowStyle, CHART_TOOLTIP } from '../utils/formatters.js';
 import { ratio, sumBy, summarizeCuts } from '../utils/dashboardMetrics.js';
 
 const cost = value => value === null ? '—' : formatCurrency(value, 2);
-const tooltipStyle = { backgroundColor: '#0B1124', borderColor: '#38BDF8', borderRadius: '8px', fontSize: '11px' };
+const tooltipStyle = CHART_TOOLTIP.contentStyle;
 
 export default function AcquisitionView({ cohorts, campaigns, monthlySnapshots, showPortfolioMetrics }) {
   const [subView, setSubView] = useState('charts');
@@ -133,22 +133,21 @@ export default function AcquisitionView({ cohorts, campaigns, monthlySnapshots, 
               className="px-3 py-2.5"
               style={kpiGlowStyle(KPI_ACCENTS[idx % KPI_ACCENTS.length])}
             >
-              <div className="text-[10px] font-semibold uppercase text-[#94A3B8] truncate">{card.label}</div>
+              <div className="text-[11px] font-medium text-[#94A3B8] truncate">{card.label}</div>
               <div
-                className="mt-0.5 text-base xl:text-lg font-bold font-mono-num text-white"
-                style={{ textShadow: '0 0 16px rgba(255, 255, 255, 0.15)' }}
+                className="mt-0.5 text-base xl:text-lg font-semibold font-mono-num text-white"
               >
                 {card.value}
               </div>
             </div>
           ))}
         </div>
-        <div className="inline-flex rounded-xl bg-[#0F1733]/90 border border-white/[0.06] p-1 shrink-0">
+        <div className="seg shrink-0">
           <button
             type="button"
             onClick={() => setSubView('charts')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition ${
-              subView === 'charts' ? 'btn-glow-primary text-white' : 'text-slate-300 hover:bg-white/10'
+            className={`inline-flex items-center gap-1.5 px-3 py-1 text-[12px] font-medium cursor-pointer ${
+              subView === 'charts' ? 'seg-btn seg-btn-active' : 'seg-btn'
             }`}
           >
             <BarChart3 className="w-3.5 h-3.5" />
@@ -157,8 +156,8 @@ export default function AcquisitionView({ cohorts, campaigns, monthlySnapshots, 
           <button
             type="button"
             onClick={() => setSubView('table')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition ${
-              subView === 'table' ? 'btn-glow-primary text-white' : 'text-slate-300 hover:bg-white/10'
+            className={`inline-flex items-center gap-1.5 px-3 py-1 text-[12px] font-medium cursor-pointer ${
+              subView === 'table' ? 'seg-btn seg-btn-active' : 'seg-btn'
             }`}
           >
             <Table2 className="w-3.5 h-3.5" />
@@ -168,14 +167,14 @@ export default function AcquisitionView({ cohorts, campaigns, monthlySnapshots, 
       </div>
 
       {showPortfolioMetrics && (
-        <p className="text-[10px] text-slate-400">
+        <p className="card-subtitle">
           Ratios de matrícula sobre {metrics.comparableCount} ediciones con pauta, leads Meta y matrícula registrada. La matrícula incluye todos los orígenes.
         </p>
       )}
       {subView === 'charts' ? (
         <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2.5">
-          <div className="lg:col-span-6 dashboard-card p-3 min-h-[150px]">
-            <h3 className="text-xs font-bold text-white mb-2">Resultados y costo por canal</h3>
+          <div className="lg:col-span-6 dashboard-card p-3.5 min-h-[150px]">
+            <h3 className="card-title mb-2">Resultados y costo por canal</h3>
             {metrics.channels.length ? (
               <table className="w-full text-[11px] text-slate-300">
                 <thead>
@@ -199,8 +198,7 @@ export default function AcquisitionView({ cohorts, campaigns, monthlySnapshots, 
                                 className="h-full rounded-full"
                                 style={{
                                   width: `${Math.max(4, sharePct)}%`,
-                                  background: 'linear-gradient(90deg, #3B82F6 0%, #22D3EE 100%)',
-                                  boxShadow: '0 0 10px rgba(34, 211, 238, 0.35)'
+                                  background: '#3B82F6'
                                 }}
                               />
                             </div>
@@ -220,9 +218,9 @@ export default function AcquisitionView({ cohorts, campaigns, monthlySnapshots, 
 
           {showPortfolioMetrics && (
             <>
-              <div className="lg:col-span-6 dashboard-card p-3 flex flex-col min-h-[190px]">
-                <h3 className="text-xs font-bold text-white">Leads y CPL por corte</h3>
-                <p className="text-[10px] text-slate-400">CPL calculado sobre ediciones con gasto registrado y leads en el mismo corte.</p>
+              <div className="lg:col-span-6 dashboard-card p-3.5 flex flex-col min-h-[190px]">
+                <h3 className="card-title">Leads y CPL por corte</h3>
+                <p className="card-subtitle">CPL calculado sobre ediciones con gasto registrado y leads en el mismo corte.</p>
                 {metrics.monthly.length ? (
                   <div className="flex-1 min-h-[145px] mt-1">
                     <ResponsiveContainer width="100%" height="100%">
@@ -233,15 +231,15 @@ export default function AcquisitionView({ cohorts, campaigns, monthlySnapshots, 
                             <stop offset="100%" stopColor="#22D3EE" stopOpacity="0.02" />
                           </linearGradient>
                         </defs>
-                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.10)" vertical={false} />
-                        <XAxis dataKey="mes" tick={{ fontSize: 10, fill: '#CBD5E1' }} axisLine={false} tickLine={false} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.08)" vertical={false} />
+                        <XAxis dataKey="mes" tick={{ fontSize: 10, fill: '#7C8BA1' }} axisLine={false} tickLine={false} />
                         <YAxis yAxisId="leads" width={44} tick={{ fontSize: 10, fill: '#22D3EE' }} axisLine={false} tickLine={false} />
-                        <YAxis yAxisId="cost" orientation="right" width={36} tick={{ fontSize: 10, fill: '#CBD5E1' }} axisLine={false} tickLine={false} />
-                        <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: '#FFFFFF' }} labelStyle={{ color: '#38BDF8' }}
+                        <YAxis yAxisId="cost" orientation="right" width={36} tick={{ fontSize: 10, fill: '#7C8BA1' }} axisLine={false} tickLine={false} />
+                        <Tooltip contentStyle={tooltipStyle} itemStyle={CHART_TOOLTIP.itemStyle} labelStyle={CHART_TOOLTIP.labelStyle}
                           formatter={(v, name) => [name.startsWith('CPL') ? cost(v) : formatInt(v), name]} />
-                        <Legend wrapperStyle={{ fontSize: '10px', color: '#CBD5E1' }} />
+                        <Legend iconType="circle" iconSize={7} wrapperStyle={{ fontSize: '11px', color: '#94A3B8', paddingTop: 4 }} />
                         <Area yAxisId="leads" type="monotone" dataKey="leads" name="Leads registrados" fill="url(#acqLeadsGrad)" stroke="#22D3EE" strokeWidth={2.2} isAnimationActive={false} />
-                        <Line yAxisId="cost" type="monotone" dataKey="cpl" name="CPL de cortes (S/)" stroke="#F8FAFC" strokeWidth={2.2} style={{ filter: 'drop-shadow(0 0 6px rgba(255, 255, 255, 0.7))' }} dot={{ r: 3.5, fill: '#FFFFFF', stroke: '#22D3EE', strokeWidth: 1.5 }} isAnimationActive={false} />
+                        <Line yAxisId="cost" type="monotone" dataKey="cpl" name="CPL de cortes (S/)" stroke="#F8FAFC" strokeWidth={2.2} dot={{ r: 3.5, fill: '#FFFFFF', stroke: '#22D3EE', strokeWidth: 1.5 }} isAnimationActive={false} />
                       </ComposedChart>
                     </ResponsiveContainer>
                   </div>
@@ -251,11 +249,11 @@ export default function AcquisitionView({ cohorts, campaigns, monthlySnapshots, 
                 { title: 'Mayor relación matrículas / leads', rows: topRows, color: '#34D399' },
                 { title: 'Menor relación matrículas / leads', rows: lowRows, color: '#F87171' }
               ].map(list => (
-                <div key={list.title} className="lg:col-span-6 dashboard-card p-3 min-h-0 overflow-y-auto">
-                  <h3 className="text-xs font-bold text-white">{list.title}</h3>
-                  <p className="text-[10px] text-slate-400 mb-1.5">Referencia por edición con ≥120 leads. Matrículas de todos los orígenes.</p>
+                <div key={list.title} className="lg:col-span-6 dashboard-card p-3.5 min-h-0 overflow-y-auto">
+                  <h3 className="card-title">{list.title}</h3>
+                  <p className="card-subtitle mb-1.5">Referencia por edición con ≥120 leads. Matrículas de todos los orígenes.</p>
                   {list.rows.length ? list.rows.map(row => (
-                    <div key={row.codificacion} className="mb-1 px-2.5 py-1.5 rounded-lg bg-[#121A36]/85 border border-white/[0.06] flex items-center justify-between gap-2 text-[11px]">
+                    <div key={row.codificacion} className="mb-1 px-2.5 py-1.5 rounded-lg bg-[#0C1528] border border-white/[0.06] flex items-center justify-between gap-2 text-[11px]">
                       <span className="min-w-0 flex items-center gap-2">
                         <ThemeBadge tematica={row.tematica} color={row.tematicaColor} />
                         <span className="text-white font-mono-num font-bold">{row.codificacion}</span>

@@ -29,8 +29,7 @@ import {
   formatInt,
   formatPct,
   getMatriculadosStatus,
-  getTematicaTextColorOnDark
-} from '../utils/formatters.js';
+  getTematicaTextColorOnDark, CHART_TOOLTIP } from '../utils/formatters.js';
 import { groupProgramCuts, ratio } from '../utils/dashboardMetrics.js';
 
 export default function ProductDetailView({
@@ -149,7 +148,7 @@ export default function ProductDetailView({
         saldo: 0,
         pctUsado: 0,
         pctSaldo: 0,
-        slices: [{ name: 'Importe Gastado', value: gastado, color: '#38BDF8' }],
+        slices: [{ name: 'Importe Gastado', value: gastado, color: '#3B82F6' }],
         centerMain: formatCompactCurrency(gastado),
         centerSub: 'Sin techo anual'
       };
@@ -165,7 +164,7 @@ export default function ProductDetailView({
         pctUsado,
         pctSaldo: pctRestante,
         slices: [
-          { name: `Importe Gastado (${detail.cutLabel})`, value: gastado, color: '#38BDF8' },
+          { name: `Importe Gastado (${detail.cutLabel})`, value: gastado, color: '#3B82F6' },
           { name: 'Saldo de Presupuesto', value: Math.max(0, saldo), color: '#7C3AED' }
         ],
         centerMain: `${pctUsado.toFixed(1)}%`,
@@ -233,7 +232,7 @@ export default function ProductDetailView({
               <select
                 value={detail.codigo}
                 onChange={e => onSelectProduct(e.target.value, 'ACUMULADO')}
-                className="text-[11px] py-0.5 px-2 rounded border border-[#364792] bg-[#0F1733]/90 text-white font-semibold focus:outline-none cursor-pointer"
+                className="text-[11px] py-0.5 px-2 rounded border border-[#364792] bg-[#0C1528] text-white font-semibold focus:outline-none cursor-pointer"
                 title="Cambiar a otro producto"
               >
                 {allProductCodes.map(cod => (
@@ -250,7 +249,7 @@ export default function ProductDetailView({
         </div>
 
         {/* Selector dinámico: Acumulado + meses donde existe este curso */}
-        <div className="inline-flex items-center gap-1 bg-[#0F1733]/90 border border-white/[0.06] rounded-full px-1.5 py-0.5 overflow-x-auto">
+        <div className="inline-flex items-center gap-1 bg-[#0C1528] border border-white/[0.06] rounded-full px-1.5 py-0.5 overflow-x-auto">
           {detail.hasConsolidated && <button
             type="button"
             onClick={() => onSelectMes('ACUMULADO')}
@@ -340,13 +339,13 @@ export default function ProductDetailView({
       <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2.5">
         {/* Izquierda: Dona Invertible + Bloque Grande Importe Gastado vs Saldo Verde/Rojo */}
         <div
-          className={`lg:col-span-5 bg-[#0F1733]/90 rounded-xl border p-3 flex flex-col justify-between min-h-0 ${
+          className={`lg:col-span-5 bg-[#0C1528] rounded-xl border p-3 flex flex-col justify-between min-h-0 ${
             budgetDonut.exceeded ? 'border-red-500/60' : 'border-white/[0.06]'
           }`}
         >
           <div className="flex items-start justify-between gap-2 shrink-0">
             <div>
-              <h3 className="text-xs font-bold text-white">
+              <h3 className="card-title">
                 Importe Gastado vs. Presupuesto Anual (2026)
               </h3>
               <p className="text-[11px] text-slate-200">
@@ -395,16 +394,9 @@ export default function ProductDetailView({
                 </Pie>
                 <Tooltip
                   formatter={(v, name) => [formatCurrency(v, 2), name]}
-                  contentStyle={{
-                    backgroundColor: '#0B1238',
-                    borderColor: '#38BDF8',
-                    borderRadius: '8px',
-                    color: '#FFFFFF',
-                    fontSize: '12px',
-                    fontWeight: 700
-                  }}
-                  itemStyle={{ color: '#FFFFFF', fontWeight: 700 }}
-                  labelStyle={{ color: '#38BDF8', fontWeight: 700 }}
+                  contentStyle={CHART_TOOLTIP.contentStyle}
+                  itemStyle={CHART_TOOLTIP.itemStyle}
+                  labelStyle={CHART_TOOLTIP.labelStyle}
                 />
               </PieChart>
             </ResponsiveContainer>
@@ -425,7 +417,7 @@ export default function ProductDetailView({
 
           {/* Parte baja AGRANDADA: Importe Gastado vs Saldo (Verde si >= 0, Rojo si < 0) */}
           <div className="space-y-2 pt-2 border-t border-[#253470] shrink-0">
-            <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#0F1733]/90 border border-[#253470]">
+            <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#0C1528] border border-[#253470]">
               <div className="flex items-center gap-2 min-w-0">
                 <span
                   className="w-3 h-6 rounded-xs shrink-0"
@@ -451,7 +443,7 @@ export default function ProductDetailView({
             <div
               className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg border ${
                 !budgetDonut.hasBudget
-                  ? 'bg-[#0F1733]/90 border-[#253470]'
+                  ? 'bg-[#0C1528] border-[#253470]'
                   : budgetDonut.saldo >= 0
                   ? 'bg-emerald-950/55 border-emerald-500/50'
                   : 'bg-red-950/60 border-red-500/60'
@@ -524,7 +516,7 @@ export default function ProductDetailView({
         <div className="lg:col-span-7 dashboard-card p-3.5 flex flex-col min-h-0">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5 shrink-0">
             <div>
-              <h3 className="text-xs font-bold text-white">
+              <h3 className="card-title">
                 Matrículas nuevas y gasto por mes
               </h3>
               <p className="text-[11px] text-slate-300">
@@ -539,7 +531,7 @@ export default function ProductDetailView({
                 <CartesianGrid strokeDasharray="3 3" stroke="#23316E" vertical={false} />
                 <XAxis
                   dataKey="mes"
-                  tick={{ fontSize: 11, fill: '#FFFFFF', fontWeight: 700 }}
+                  tick={{ fontSize: 11, fill: '#CBD5E1', fontWeight: 500 }}
                 />
                 <YAxis
                   yAxisId="left"
@@ -552,7 +544,7 @@ export default function ProductDetailView({
                   orientation="right"
                   allowDecimals={false}
                   domain={[0, dataMax => Math.max(4, Math.ceil(dataMax || 0))]}
-                  tick={{ fontSize: 11, fill: '#FFFFFF', fontWeight: 700 }}
+                  tick={{ fontSize: 11, fill: '#CBD5E1', fontWeight: 500 }}
                   width={34}
                 />
                 <Tooltip
@@ -562,16 +554,9 @@ export default function ProductDetailView({
                     }
                     return [formatInt(v), nm];
                   }}
-                  contentStyle={{
-                    backgroundColor: '#0B1238',
-                    borderColor: '#38BDF8',
-                    borderRadius: '8px',
-                    color: '#FFFFFF',
-                    fontSize: '12px',
-                    fontWeight: 700
-                  }}
-                  itemStyle={{ color: '#FFFFFF', fontWeight: 700 }}
-                  labelStyle={{ color: '#38BDF8', fontWeight: 800, marginBottom: '2px' }}
+                  contentStyle={CHART_TOOLTIP.contentStyle}
+                  itemStyle={CHART_TOOLTIP.itemStyle}
+                  labelStyle={CHART_TOOLTIP.labelStyle}
                 />
                 <Bar
                   yAxisId="right"
@@ -614,8 +599,8 @@ export default function ProductDetailView({
                 onClick={() => onSelectMes(step.mesKey)}
                 className={`px-2.5 py-1 rounded-lg border text-left shrink-0 transition cursor-pointer ${
                   detail.effectiveMes === step.mesKey
-                    ? 'bg-[#162040]/90 border-[#38BDF8]'
-                    : 'bg-[#0F1733]/90 border-white/[0.08] hover:border-[#38BDF8]/60'
+                    ? 'bg-[#0C1528] border-[#38BDF8]'
+                    : 'bg-[#0C1528] border-white/[0.08] hover:border-[#38BDF8]/60'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 text-[10px]">

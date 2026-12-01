@@ -68,11 +68,11 @@ export default function DataTable({
   return (
     <div className={`dashboard-card shadow-xs flex flex-col overflow-hidden text-white ${fillHeight ? 'flex-1 min-h-0' : ''}`}>
       {/* Cabecera compacta de la tabla */}
-      <div className="px-4 py-2.5 border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-2 bg-[#0F1733]/90 shrink-0">
+      <div className="px-4 py-2.5 border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-2 bg-[#0C1528] shrink-0">
         <div>
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-semibold text-white">{title}</h3>
-            <span className="text-xs font-mono-num px-2 py-0.5 rounded-full bg-[#121A36]/85 border border-white/[0.08] text-sky-200">
+            <span className="text-xs font-mono-num px-2 py-0.5 rounded-full bg-[#0C1528] border border-white/[0.08] text-sky-200">
               {totalItems} reg.
             </span>
           </div>
@@ -90,7 +90,7 @@ export default function DataTable({
                 setPage(1);
               }}
               placeholder={localSearchPlaceholder}
-              className="pl-8 pr-3 py-1.5 text-xs border border-white/[0.08] rounded-lg bg-[#121A36]/85 text-white placeholder:text-slate-400 focus:outline-none focus:border-[#38BDF8] w-48 sm:w-56"
+              className="pl-8 pr-3 py-1.5 text-xs border border-white/[0.08] rounded-lg bg-[#0C1528] text-white placeholder:text-slate-400 focus:outline-none focus:border-[#38BDF8] w-48 sm:w-56"
             />
           </div>
           <button
@@ -122,7 +122,7 @@ export default function DataTable({
                     className={`px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wider select-none cursor-pointer transition whitespace-nowrap ${
                       isMetaCol
                         ? 'bg-[#0C3573] text-sky-200 hover:bg-[#10428C] border-b-2 border-[#38BDF8]'
-                        : 'bg-[#121A36]/85 text-slate-300 hover:bg-[#0B265A]'
+                        : 'bg-[#0C1528] text-slate-300 hover:bg-[#0B265A]'
                     } ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left'}`}
                     title={isMetaCol ? 'Indicador proveniente de Meta Ads' : undefined}
                   >
@@ -185,7 +185,7 @@ export default function DataTable({
       </div>
 
       {/* Paginación ergonómica en la base */}
-      <div className="px-4 py-2.5 border-t border-white/[0.06] bg-[#121A36]/85 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-300">
+      <div className="px-4 py-2.5 border-t border-white/[0.06] bg-[#0C1528] flex flex-wrap items-center justify-between gap-3 text-xs text-slate-300">
         <div className="flex items-center gap-3">
           <span>
             Mostrando{' '}
@@ -221,7 +221,7 @@ export default function DataTable({
             type="button"
             disabled={safePage <= 1}
             onClick={() => setPage(p => Math.max(1, p - 1))}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-white/[0.08] bg-[#0F1733]/90 text-white disabled:opacity-40 hover:bg-[#0B265A] cursor-pointer disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-white/[0.08] bg-[#0C1528] text-white disabled:opacity-40 hover:bg-[#0B265A] cursor-pointer disabled:cursor-not-allowed"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
             Anterior
@@ -233,7 +233,7 @@ export default function DataTable({
             type="button"
             disabled={safePage >= totalPages}
             onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-white/[0.08] bg-[#0F1733]/90 text-white disabled:opacity-40 hover:bg-[#0B265A] cursor-pointer disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-white/[0.08] bg-[#0C1528] text-white disabled:opacity-40 hover:bg-[#0B265A] cursor-pointer disabled:cursor-not-allowed"
           >
             Siguiente
             <ChevronRight className="w-3.5 h-3.5" />

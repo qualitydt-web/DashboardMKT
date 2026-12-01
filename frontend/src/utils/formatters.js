@@ -226,9 +226,25 @@ export function kpiGlowStyle(hex = '#38BDF8') {
     }
   }
   return {
-    background: `radial-gradient(circle at 88% 18%, rgba(${rgb}, 0.18) 0%, rgba(23, 32, 56, 0.95) 62%)`,
-    border: `1px solid rgba(${rgb}, 0.36)`,
-    boxShadow: `0 0 18px rgba(${rgb}, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.08)`,
-    borderRadius: '12px'
+    background: 'var(--bg-card)',
+    border: '1px solid var(--border-card)',
+    boxShadow: '0 1px 2px rgba(0, 0, 0, 0.25)',
+    borderRadius: '10px',
+    '--kpi-accent': `rgb(${rgb})`
   };
 }
+
+/* Tema compartido para gráficos (Recharts) */
+export const CHART_TOOLTIP = {
+  contentStyle: {
+    backgroundColor: '#0E1729',
+    border: '1px solid rgba(148, 163, 184, 0.22)',
+    borderRadius: '8px',
+    color: '#E6EBF2',
+    fontSize: '11px',
+    boxShadow: '0 10px 30px -10px rgba(0, 0, 0, 0.6)',
+    padding: '8px 10px'
+  },
+  itemStyle: { color: '#E6EBF2', fontWeight: 600 },
+  labelStyle: { color: '#94A3B8', fontWeight: 600, marginBottom: '2px' }
+};
