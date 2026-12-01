@@ -152,10 +152,22 @@ if (fs.existsSync(distDir)) {
 }
 
 async function bootstrap() {
-  await sourceManager.reloadDataset('server_startup');
+  try {
+    await sourceManager.reloadDataset('server_startup');
+  } catch (err) {
+    console.error('[PUCP Meta Ads SystemDash] Advertencia al cargar datos iniciales:', err.message);
+  }
   sourceManager.setupWatchers();
-  app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     console.log(`[PUCP Meta Ads SystemDash] Servidor activo en http://localhost:${PORT}`);
+  });
+  server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+      console.error(`[ERROR] El puerto ${PORT} ya esta en uso. Cierra la otra instancia o cambia PORT.`);
+    } else {
+      console.error('[ERROR] No se pudo iniciar el servidor:', err.message);
+    }
+    process.exit(1);
   });
 }
 
