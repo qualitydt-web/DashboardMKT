@@ -18,7 +18,8 @@ SystemDash/
 │   └── package.json
 ├── backend/                   # Persona 2: API + ETL + Scripts de Excel
 │   ├── server/
-│   ├── automation/            # Scripts que actualizan los .xlsx
+│   ├── data/                  # Archivos .xlsx incluidos para clonar y trabajar en local
+│   ├── automation/            # Scripts que actualizan los .xlsx de backend/data/
 │   ├── config/
 │   │   ├── sources.config.json
 │   │   └── sources.config.example.json

@@ -3,7 +3,7 @@
   "watchRealTime": true,
   "autoRefreshMinutes": 5,
   "localFolder": {
-    "directoryPath": "RUTA_LOCAL_O_DRIVE_AQUI",
+    "directoryPath": "./data",
     "files": {
       "conversionesMeta": "CONVERSIONES META 4 - V2.xlsx",
       "leadsMensuales": "IQ PUCP - LEADS Programa activos 2026.xlsx",

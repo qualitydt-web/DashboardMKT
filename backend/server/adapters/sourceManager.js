@@ -116,13 +116,18 @@ export class SourceManager {
 
   resolveActiveDirectory() {
     const mode = this.config.activeMode;
+    let rawPath = this.config.localFolder?.directoryPath || './data';
     if (mode === 'onedrive_desktop' && this.config.onedriveDesktop?.directoryPath) {
-      return this.config.onedriveDesktop.directoryPath;
+      rawPath = this.config.onedriveDesktop.directoryPath;
+    } else if (mode === 'gdrive_desktop' && this.config.googleDriveDesktop?.directoryPath) {
+      rawPath = this.config.googleDriveDesktop.directoryPath;
     }
-    if (mode === 'gdrive_desktop' && this.config.googleDriveDesktop?.directoryPath) {
-      return this.config.googleDriveDesktop.directoryPath;
+    if (path.isAbsolute(rawPath)) {
+      return rawPath;
     }
-    return this.config.localFolder.directoryPath;
+    // Resolver rutas relativas (ej. "./data") respecto a la carpeta backend/
+    const backendRoot = path.resolve(path.dirname(this.configPath), '..');
+    return path.resolve(backendRoot, rawPath);
   }
 
   discoverExcelFilesInDir(dirPath) {
