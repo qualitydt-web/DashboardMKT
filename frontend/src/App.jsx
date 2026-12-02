@@ -261,9 +261,9 @@ export default function App() {
         if (filters.tipo !== 'ALL' && c.tipo !== filters.tipo) return false;
       }
       if (activeModule === 'profitability') {
-        if (filters.roiScope !== 'all' && !hasComparableReturn(c)) return false;
-        if (filters.roiScope === 'roi_green' && c.roas < 10) return false;
-        if (filters.roiScope === 'roi_red' && c.roas >= 10) return false;
+        if (filters.roiScope === 'comparable' && !hasComparableReturn(c)) return false;
+        if (filters.roiScope === 'roi_green' && (!hasComparableReturn(c) || c.roas < 10)) return false;
+        if (filters.roiScope === 'roi_red' && (!hasComparableReturn(c) || c.roas >= 10)) return false;
       }
       if (activeModule === 'investment') {
         if (filters.budgetScope === 'over_budget' && c.estadoPresupuesto !== 'Sobregiro') return false;
@@ -381,6 +381,7 @@ export default function App() {
   }, [dataset, filters, activeModule]);
 
   const isSemaforoFlow = activeModule === 'semaforo' || activeModule === 'product_detail';
+  const hideSideFilters = isSemaforoFlow || activeModule === 'profitability';
   const currentModuleObj =
     activeModule === 'product_detail'
       ? {
@@ -530,7 +531,7 @@ export default function App() {
               </span>
             )}
 
-            {!isSemaforoFlow && (
+            {!hideSideFilters && (
               <button
                 type="button"
                 onClick={() => setFilterPanelCollapsed(v => !v)}
@@ -570,7 +571,7 @@ export default function App() {
 
         {/* Panel Vertical Contextual de Filtros + Canvas de Precisión PUCP */}
         <div className="flex-1 flex flex-col lg:flex-row min-w-0 min-h-0 overflow-hidden dashboard-canvas lg:rounded-tl-2xl lg:border-t lg:border-l border-white/[0.06]">
-          {!isSemaforoFlow && (
+          {!hideSideFilters && (
             <FilterPanel
               activeModule={activeModule}
               filters={filters}
@@ -644,7 +645,15 @@ export default function App() {
                   />
                 )}
                 {activeModule === 'profitability' && (
-                  <ProfitabilityView cohorts={filteredCohorts} />
+                  <ProfitabilityView
+                    cohorts={filteredCohorts}
+                    allCohorts={dataset?.cohorts || []}
+                    monthlySnapshots={dataset?.monthlySnapshots || []}
+                    catalogs={dataset?.filterCatalogs}
+                    filters={filters}
+                    setFilters={setFilters}
+                    onResetFilters={() => setFilters(INITIAL_FILTERS)}
+                  />
                 )}
                 {activeModule === 'investment' && (
                   <InvestmentControlView cohorts={filteredCohorts} />
