@@ -132,6 +132,7 @@ export default function App() {
   const [semaforoMes, setSemaforoMes] = useState('ACUMULADO');
   const [semaforoTematica, setSemaforoTematica] = useState('ALL');
   const [selectedProductCode, setSelectedProductCode] = useState(null);
+  const [productDetailOrigin, setProductDetailOrigin] = useState('semaforo');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [filterPanelCollapsed, setFilterPanelCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -381,7 +382,7 @@ export default function App() {
   }, [dataset, filters, activeModule]);
 
   const isSemaforoFlow = activeModule === 'semaforo' || activeModule === 'product_detail';
-  const hideSideFilters = isSemaforoFlow || activeModule === 'profitability';
+  const hideSideFilters = isSemaforoFlow || activeModule === 'profitability' || activeModule === 'investment';
   const currentModuleObj =
     activeModule === 'product_detail'
       ? {
@@ -392,9 +393,10 @@ export default function App() {
         }
       : NAV_MODULES.find(m => m.id === activeModule) || NAV_MODULES[0];
 
-  const handleOpenProductDetail = useCallback((code, mesKey) => {
+  const handleOpenProductDetail = useCallback((code, mesKey, originModule = 'semaforo') => {
     setSelectedProductCode(code);
     if (mesKey) setSemaforoMes(mesKey);
+    setProductDetailOrigin(originModule);
     setActiveModule('product_detail');
   }, []);
 
@@ -455,7 +457,7 @@ export default function App() {
               const Icon = mod.icon;
               const active =
                 activeModule === mod.id ||
-                (mod.id === 'semaforo' && activeModule === 'product_detail');
+                (activeModule === 'product_detail' && mod.id === productDetailOrigin);
               return (
                 <button
                   key={mod.id}
@@ -630,8 +632,9 @@ export default function App() {
                     productCode={selectedProductCode || dataset?.cohorts?.[0]?.codificacion}
                     selectedMes={semaforoMes}
                     onSelectMes={setSemaforoMes}
-                    onSelectProduct={handleOpenProductDetail}
-                    onBack={() => setActiveModule('semaforo')}
+                    onSelectProduct={code => handleOpenProductDetail(code, semaforoMes, productDetailOrigin)}
+                    onBack={() => setActiveModule(productDetailOrigin || 'semaforo')}
+                    backLabel={productDetailOrigin === 'investment' ? 'Control de Inversión' : 'Semáforo'}
                     cohorts={dataset?.cohorts || []}
                     monthlySnapshots={dataset?.monthlySnapshots || []}
                   />
@@ -656,7 +659,15 @@ export default function App() {
                   />
                 )}
                 {activeModule === 'investment' && (
-                  <InvestmentControlView cohorts={filteredCohorts} />
+                  <InvestmentControlView
+                    cohorts={filteredCohorts}
+                    allCohorts={dataset?.cohorts || []}
+                    catalogs={dataset?.filterCatalogs}
+                    filters={filters}
+                    setFilters={setFilters}
+                    onResetFilters={() => setFilters(INITIAL_FILTERS)}
+                    onSelectProduct={code => handleOpenProductDetail(code, 'ACUMULADO', 'investment')}
+                  />
                 )}
                 {activeModule === 'performance' && (
                   <ProgramPerformanceView

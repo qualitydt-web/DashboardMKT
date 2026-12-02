@@ -39,6 +39,7 @@ export default function ProductDetailView({
   onSelectMes,
   onSelectProduct,
   onBack,
+  backLabel = 'Semáforo',
   cohorts,
   monthlySnapshots
 }) {
@@ -215,7 +216,7 @@ export default function ProductDetailView({
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#212C67] hover:btn-glow-primary text-white text-xs font-bold transition cursor-pointer shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Semáforo</span>
+            <span>{backLabel}</span>
           </button>
 
           <div className="min-w-0">
@@ -432,13 +433,13 @@ export default function ProductDetailView({
                   style={{ backgroundColor: budgetDonut.exceeded ? '#EF4444' : '#38BDF8' }}
                 />
                 <div className="min-w-0">
-                  <div className="text-xs font-extrabold text-white truncate">Importe Gastado</div>
+                  <div className="text-xs font-bold text-white truncate">Importe Gastado</div>
                   <div className="text-[10px] text-slate-300 truncate">{detail.cutLabel}</div>
                 </div>
               </div>
               <div className="text-right shrink-0">
                 <div className="font-mono-num text-sm xl:text-base font-extrabold text-white">
-                  {detail.gastoActual === null ? 'Sin gasto informado' : formatCurrency(detail.gastoActual, 2)}
+                  {(detail.gastoActual === null ? '—' : formatCurrency(detail.gastoActual, 2))}
                 </div>
                 {budgetDonut.hasBudget && (
                   <div className="font-mono-num text-[11px] font-bold text-sky-300">
