@@ -37,6 +37,7 @@ export function groupProgramCuts(snapshots) {
       leadsRegistrados: previous.leadsRegistrados || leadsRegistrados,
       gasto: previous.gasto + snapshot.gasto,
       gastoRegistrado: previous.gastoRegistrado || gastoRegistrado,
+      gastoEsMensual: Boolean(previous.gastoEsMensual || snapshot.gastoEsMensual),
       matriculados: matriculados === null ? previous.matriculados : Math.max(previous.matriculados ?? 0, matriculados)
     } : { ...snapshot, matriculados, gastoRegistrado, leadsRegistrados });
   }

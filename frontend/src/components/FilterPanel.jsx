@@ -14,7 +14,7 @@ export default function FilterPanel({
 
   const tematicasList = catalogs?.tematicas || [];
   const selectCls =
-    'w-full text-[11px] py-1.5 px-2.5 rounded-lg border border-white/[0.12] bg-[#0F1733]/90 text-[#F1F5F9] focus:outline-none focus:border-[#38BDF8] cursor-pointer';
+    'w-full text-[0.71rem] py-1.5 px-2.5 rounded-lg border border-white/[0.12] bg-[#0F1733]/90 text-[#F1F5F9] focus:outline-none focus:border-[#38BDF8] cursor-pointer';
 
   const activeFilterCount = [
     filters.search,
@@ -30,22 +30,22 @@ export default function FilterPanel({
   ].filter(Boolean).length;
 
   return (
-    <aside className="w-full lg:w-[214px] shrink-0 dashboard-card border-b lg:border-b-0 p-3 m-0 lg:my-3 lg:ml-3 flex flex-col justify-between gap-2 overflow-y-auto lg:overflow-hidden text-[#F1F5F9]">
+    <aside className="w-full lg:w-[13.5rem] shrink-0 dashboard-card border-b lg:border-b-0 p-3 m-0 lg:my-3 lg:ml-3 flex flex-col justify-between gap-2 overflow-y-auto lg:overflow-hidden text-[#F1F5F9]">
       <div className="space-y-2.5">
         {/* Cabecera estilo referencia */}
         <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
           <div className="flex items-center gap-1.5 text-[#F1F5F9]">
             <Filter className="w-3.5 h-3.5 text-[#4DA8EC]" />
-            <h2 className="text-[11px] font-bold uppercase tracking-wider">Filter</h2>
+            <h2 className="text-[0.71rem] font-bold uppercase tracking-wider">Filter</h2>
           </div>
-          <span className="text-[10px] font-mono-num px-2 py-0.5 rounded-[4px] bg-[#2A3250] border border-white/[0.08] text-[#94A3B8] font-semibold">
+          <span className="text-[0.65rem] font-mono-num px-2 py-0.5 rounded-[4px] bg-[#2A3250] border border-white/[0.08] text-[#94A3B8] font-semibold">
             {counts?.filtered ?? 0} / {counts?.total ?? 0}
           </span>
         </div>
 
         {/* Buscador rápido */}
         <div>
-          <label className="block text-[10px] font-medium text-[#94A3B8] mb-1">
+          <label className="block text-[0.65rem] font-medium text-[#94A3B8] mb-1">
             Buscar programa o código
           </label>
           <div className="relative">
@@ -55,7 +55,7 @@ export default function FilterPanel({
               value={filters.search}
               onChange={e => setFilters(prev => ({ ...prev, search: e.target.value }))}
               placeholder="Ej. MGPC, QEDU, ISO..."
-              className="w-full pl-7 pr-2 py-1 text-[11px] bg-[#252D4A] border border-[#4A5578] rounded-[6px] text-[#F1F5F9] placeholder:text-[#94A3B8]/70 focus:outline-none focus:border-[#4DA8EC]"
+              className="w-full pl-7 pr-2 py-1 text-[0.71rem] bg-[#252D4A] border border-[#4A5578] rounded-[6px] text-[#F1F5F9] placeholder:text-[#94A3B8]/70 focus:outline-none focus:border-[#4DA8EC]"
             />
           </div>
         </div>
@@ -65,7 +65,7 @@ export default function FilterPanel({
           {/* AÑO: en Productos e Histórico */}
           {activeModule === 'performance' && (
             <div>
-              <label className="block text-[10px] font-semibold text-slate-300 mb-1">Año</label>
+              <label className="block text-[0.65rem] font-semibold text-slate-300 mb-1">Año</label>
               <select
                 value={filters.anio}
                 onChange={e => setFilters(prev => ({ ...prev, anio: e.target.value }))}
@@ -83,7 +83,7 @@ export default function FilterPanel({
 
           {/* TEMÁTICA: selector sobrio institucional en todas las vistas */}
           <div>
-            <label className="block text-[10px] font-semibold text-slate-300 mb-1">Temática</label>
+            <label className="block text-[0.65rem] font-semibold text-slate-300 mb-1">Temática</label>
             <select
               value={filters.tematica}
               onChange={e => setFilters(prev => ({ ...prev, tematica: e.target.value }))}
@@ -101,7 +101,7 @@ export default function FilterPanel({
           {/* TIPO DE PROGRAMA */}
           {['executive', 'profitability', 'investment', 'performance'].includes(activeModule) && (
             <div>
-              <label className="block text-[10px] font-semibold text-slate-300 mb-1">Tipo</label>
+              <label className="block text-[0.65rem] font-semibold text-slate-300 mb-1">Tipo</label>
               <select
                 value={filters.tipo}
                 onChange={e => setFilters(prev => ({ ...prev, tipo: e.target.value }))}
@@ -119,7 +119,7 @@ export default function FilterPanel({
 
           {/* CICLO LECTIVO */}
           <div>
-            <label className="block text-[10px] font-semibold text-slate-300 mb-1">
+            <label className="block text-[0.65rem] font-semibold text-slate-300 mb-1">
               Ciclo Lectivo
             </label>
             <select
@@ -139,7 +139,7 @@ export default function FilterPanel({
           {/* CANAL META ADS: solo en Campañas y Conversión */}
           {activeModule === 'acquisition' && (
             <div>
-              <label className="block text-[10px] font-semibold text-slate-300 mb-1">
+              <label className="block text-[0.65rem] font-semibold text-slate-300 mb-1">
                 Canal Meta Ads
               </label>
               <select
@@ -160,7 +160,7 @@ export default function FilterPanel({
           {/* SEMÁFORO ROI / ROAS: solo en Rentabilidad */}
           {activeModule === 'profitability' && (
             <div>
-              <label className="block text-[10px] font-semibold text-slate-300 mb-1">
+              <label className="block text-[0.65rem] font-semibold text-slate-300 mb-1">
                 Semáforo ROI / ROAS
               </label>
               <select
@@ -178,7 +178,7 @@ export default function FilterPanel({
           {/* ESTADO PRESUPUESTO: solo en Control de Inversión */}
           {activeModule === 'investment' && (
             <div>
-              <label className="block text-[10px] font-semibold text-slate-300 mb-1">
+              <label className="block text-[0.65rem] font-semibold text-slate-300 mb-1">
                 Estado Presupuestal
               </label>
               <select
@@ -199,7 +199,7 @@ export default function FilterPanel({
           {activeModule === 'performance' && (
             <>
               <div>
-                <label className="block text-[10px] font-semibold text-slate-300 mb-1">
+                <label className="block text-[0.65rem] font-semibold text-slate-300 mb-1">
                   Asesor Comercial
                 </label>
                 <select
@@ -216,7 +216,7 @@ export default function FilterPanel({
                 </select>
               </div>
               <div>
-                <label className="block text-[10px] font-semibold text-slate-300 mb-1">
+                <label className="block text-[0.65rem] font-semibold text-slate-300 mb-1">
                   Coordinadora
                 </label>
                 <select
@@ -241,7 +241,7 @@ export default function FilterPanel({
       <button
         type="button"
         onClick={onReset}
-        className="w-full py-1.5 px-3 rounded-lg btn-glow-primary text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0"
+        className="w-full py-1.5 px-3 rounded-lg btn-glow-primary text-[0.71rem] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0"
       >
         <RotateCcw className="w-3 h-3" />
         <span>

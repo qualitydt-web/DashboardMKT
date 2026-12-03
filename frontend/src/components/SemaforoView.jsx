@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
@@ -39,13 +39,29 @@ export default function SemaforoView({
   catalogs,
   selectedMes,
   onSelectMes,
+  selectedTematica,
+  onSelectTematica,
   onSelectProduct
 }) {
-  const [advancedOpen, setAdvancedOpen] = useState(false);
-  const [tematicaFilter, setTematicaFilter] = useState('ALL');
+  const [advancedOpen, setAdvancedOpen] = useState(Boolean(selectedTematica && selectedTematica !== 'ALL'));
+  const [localTematicaFilter, setLocalTematicaFilter] = useState(selectedTematica || 'ALL');
   const [tipoFilter, setTipoFilter] = useState('ALL');
   const [codeQuery, setCodeQuery] = useState('');
   const [page, setPage] = useState(1);
+
+  const tematicaFilter = selectedTematica ?? localTematicaFilter;
+  const setTematicaFilter = val => {
+    setLocalTematicaFilter(val);
+    onSelectTematica?.(val);
+  };
+
+  useEffect(() => {
+    if (selectedTematica && selectedTematica !== 'ALL') {
+      setLocalTematicaFilter(selectedTematica);
+      setAdvancedOpen(true);
+      setPage(1);
+    }
+  }, [selectedTematica]);
 
   const monthsList = catalogs?.mesesDisponibles || [];
   const tematicasList = catalogs?.tematicas || Object.keys(TEMATICAS_COLORS);
@@ -213,7 +229,7 @@ export default function SemaforoView({
     if (item.delta > 0) {
       return (
         <span
-          className="text-[11px] font-bold text-[#22C55E]"
+          className="text-[0.71rem] font-bold text-[#22C55E]"
           title={`Subió ${item.delta} matrículas respecto a ${item.prevRefLabel}`}
         >
           ▲ +{item.delta}
@@ -223,7 +239,7 @@ export default function SemaforoView({
     if (item.delta < 0) {
       return (
         <span
-          className="text-[11px] font-bold text-[#F87171]"
+          className="text-[0.71rem] font-bold text-[#F87171]"
           title={`Variación ${item.delta} respecto a ${item.prevRefLabel}`}
         >
           ▼ {item.delta}
@@ -232,7 +248,7 @@ export default function SemaforoView({
     }
     return (
       <span
-        className="text-[10px] font-semibold text-slate-400"
+        className="text-[0.65rem] font-semibold text-slate-400"
         title={`Sin variación respecto a ${item.prevRefLabel}`}
       >
         = 0
@@ -242,7 +258,7 @@ export default function SemaforoView({
 
   const renderSemaphoreTable = (rows, panelTitle) => (
     <div className="dashboard-card px-3 py-2 flex flex-col min-h-0">
-      <div className="grid grid-cols-[106px_1fr_58px] gap-2 items-center pb-1.5 mb-1 border-b border-[#253470] text-[9px] font-bold uppercase tracking-wider text-slate-300 shrink-0">
+      <div className="grid grid-cols-[7.2rem_1fr_4rem] gap-2 items-center pb-1.5 mb-1 border-b border-[#253470] text-[0.58rem] font-bold uppercase tracking-wider text-slate-300 shrink-0">
         <span>{panelTitle}</span>
         <span>Matrículas (Clic = Detalle)</span>
         <span className="text-right">Vs. corte</span>
@@ -253,7 +269,7 @@ export default function SemaforoView({
           Sin cursos en este bloque
         </div>
       ) : (
-        <div className="flex-1 min-h-0 flex flex-col justify-start gap-[2px] overflow-hidden">
+        <div className="flex-1 min-h-0 flex flex-col justify-start gap-1 overflow-hidden">
           {rows.map(item => {
             const st = getMatriculadosStatus(item.matriculados);
             const barPct = item.matriculados > 0 ? Math.max(4, (item.matriculados / maxMat) * 84) : 2;
@@ -264,7 +280,7 @@ export default function SemaforoView({
                 type="button"
                 onClick={() => onSelectProduct(item.codigoBase, selectedMes)}
                 title={`${item.codigoBase} · ${item.programa} · ${item.tematica} · ${item.tipo}`}
-                className="w-full grid grid-cols-[106px_1fr_58px] gap-2 items-center px-1.5 py-[1.5px] rounded hover:bg-[#212E6E] cursor-pointer group text-left"
+                className="flex-1 max-h-[3.25rem] min-h-[1.25rem] w-full grid grid-cols-[7.2rem_1fr_4rem] gap-2 items-center px-1.5 py-[1px] rounded hover:bg-[#212E6E] cursor-pointer group text-left"
               >
                 {/* Código del producto coloreado según su Temática */}
                 <div className="flex items-center gap-1.5 min-w-0">
@@ -273,7 +289,7 @@ export default function SemaforoView({
                     style={{ backgroundColor: item.tematicaColor || '#4B90EB' }}
                   />
                   <span
-                    className="font-mono-num text-[11px] font-extrabold truncate tracking-tight group-hover:underline"
+                    className="font-mono-num text-[0.71rem] font-extrabold truncate tracking-tight group-hover:underline"
                     style={{ color: codeColor }}
                   >
                     {item.codigoBase}
@@ -281,15 +297,15 @@ export default function SemaforoView({
                 </div>
 
                 {/* Barra horizontal del Semáforo + Matrículas */}
-                <div className="h-[17px] bg-[#0B1033] rounded px-1.5 flex items-center gap-2 overflow-hidden border border-[#1E2B63]">
+                <div className="h-[72%] min-h-[1.05rem] max-h-[2.1rem] bg-[#0B1033] rounded px-1.5 flex items-center gap-2 overflow-hidden border border-[#1E2B63]">
                   <div
-                    className="h-2.5 rounded-xs shrink-0"
+                    className="h-[58%] min-h-[0.55rem] rounded-xs shrink-0"
                     style={{
                       width: `${barPct}%`,
                       backgroundColor: item.matriculados === null ? '#959EA9' : st.color
                     }}
                   />
-                  <span className="font-mono-num text-[11px] font-bold text-white shrink-0">
+                  <span className="font-mono-num text-[0.71rem] font-bold text-white shrink-0">
                     {item.matriculados === null ? 'Sin dato' : formatInt(item.matriculados)}
                   </span>
                   <ArrowUpRight className="w-3 h-3 text-sky-300 opacity-0 group-hover:opacity-100 ml-auto shrink-0 transition" />
@@ -529,7 +545,7 @@ export default function SemaforoView({
       </div>
 
       {/* Leyenda horizontal compacta de colores de código por temática */}
-      <div className="shrink-0 dashboard-card px-3 py-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[10px]">
+      <div className="shrink-0 dashboard-card px-3 py-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[0.65rem]">
         <span className="font-bold text-slate-300 uppercase tracking-wider">Color del Código = Temática:</span>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
           {Object.entries(TEMATICAS_COLORS).map(([tName, hex]) => (

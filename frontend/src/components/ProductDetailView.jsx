@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import ContosoKpiCard from './ContosoKpiCard.jsx';
 import ThemeBadge from './ThemeBadge.jsx';
+import useViewportScale from '../utils/useViewportScale.js';
 import {
   formatCurrency,
   formatCompactCurrency,
@@ -39,9 +40,11 @@ export default function ProductDetailView({
   onSelectMes,
   onSelectProduct,
   onBack,
+  backLabel = 'Semáforo',
   cohorts,
   monthlySnapshots
 }) {
+  const vp = useViewportScale();
   const detail = useMemo(() => {
     const cohort = (cohorts || []).find(c => c.codificacion === productCode) || null;
 
@@ -52,6 +55,8 @@ export default function ProductDetailView({
       const gastoNum = snap.gastoRegistrado ? snap.gasto : null;
       const gastoMensual = gastoNum === null
         ? null
+        : snap.gastoEsMensual
+        ? Math.round(gastoNum * 100) / 100
         : Math.max(0, Math.round((gastoNum - (previousSpend ?? 0)) * 100) / 100);
       if (gastoNum !== null) previousSpend = gastoNum;
       const matNuevas = snap.matriculados === null
@@ -127,6 +132,9 @@ export default function ProductDetailView({
       deltaActual,
       previousLabel,
       presupuestoAnual,
+      becados: Number(cohort?.becados || 0),
+      retirados: Number(cohort?.retirados || 0),
+      fuenteMatriculas: cohort?.fuenteMatriculas || null,
       barSeries,
       activeMonths
     };
@@ -215,7 +223,7 @@ export default function ProductDetailView({
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#212C67] hover:btn-glow-primary text-white text-xs font-bold transition cursor-pointer shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Semáforo</span>
+            <span>{backLabel}</span>
           </button>
 
           <div className="min-w-0">
@@ -227,9 +235,26 @@ export default function ProductDetailView({
                 {detail.codigo}
               </span>
               <ThemeBadge tematica={detail.tematica} color={detail.tematicaColor} />
-              <span className="px-2 py-0.5 rounded bg-[#212C67] text-sky-200 text-[10px] font-semibold">
+              <span className="px-2 py-0.5 rounded bg-[#212C67] text-sky-200 text-[0.65rem] font-semibold">
                 {detail.tipo} · Ciclo {detail.ciclo}
               </span>
+              <span
+                className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-200 border border-amber-400/30 text-[0.65rem] font-semibold"
+                title="Alumnos becados registrados en Programación"
+              >
+                Becados: {detail.becados}
+              </span>
+              <span
+                className="px-2 py-0.5 rounded bg-rose-500/15 text-rose-200 border border-rose-400/30 text-[0.65rem] font-semibold"
+                title="Alumnos retirados registrados en Programación"
+              >
+                Retirados: {detail.retirados}
+              </span>
+              {detail.fuenteMatriculas && (
+                <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-200 border border-emerald-400/30 text-[0.65rem] font-semibold">
+                  {detail.fuenteMatriculas}
+                </span>
+              )}
               <select
                 value={detail.codigo}
                 onChange={e => onSelectProduct(e.target.value, 'ACUMULADO')}
@@ -539,21 +564,21 @@ export default function ProductDetailView({
                 <CartesianGrid strokeDasharray="3 3" stroke="#23316E" vertical={false} />
                 <XAxis
                   dataKey="mes"
-                  tick={{ fontSize: 11, fill: '#FFFFFF', fontWeight: 700 }}
+                  tick={{ fontSize: vp.tickFont, fill: '#FFFFFF', fontWeight: 700 }}
                 />
                 <YAxis
                   yAxisId="left"
                   tickFormatter={v => formatCompactCurrency(v)}
-                  tick={{ fontSize: 10, fill: '#38BDF8', fontWeight: 600 }}
-                  width={54}
+                  tick={{ fontSize: vp.smallFont, fill: '#38BDF8', fontWeight: 600 }}
+                  width={Math.round(54 * vp.scale)}
                 />
                 <YAxis
                   yAxisId="right"
                   orientation="right"
                   allowDecimals={false}
                   domain={[0, dataMax => Math.max(4, Math.ceil(dataMax || 0))]}
-                  tick={{ fontSize: 11, fill: '#FFFFFF', fontWeight: 700 }}
-                  width={34}
+                  tick={{ fontSize: vp.tickFont, fill: '#FFFFFF', fontWeight: 700 }}
+                  width={vp.yAxisRightWidth}
                 />
                 <Tooltip
                   formatter={(v, nm) => {
@@ -567,7 +592,7 @@ export default function ProductDetailView({
                     borderColor: '#38BDF8',
                     borderRadius: '8px',
                     color: '#FFFFFF',
-                    fontSize: '12px',
+                    fontSize: `${vp.tickFont}px`,
                     fontWeight: 700
                   }}
                   itemStyle={{ color: '#FFFFFF', fontWeight: 700 }}
@@ -577,7 +602,7 @@ export default function ProductDetailView({
                   yAxisId="right"
                   dataKey="matNuevas"
                   name="Matrículas nuevas del mes"
-                  barSize={32}
+                  barSize={Math.max(22, Math.round(32 * vp.scale))}
                   radius={[4, 4, 0, 0]}
                   isAnimationActive={false}
                 >
@@ -588,7 +613,7 @@ export default function ProductDetailView({
                     dataKey="matNuevas"
                     position="top"
                     fill="#FFFFFF"
-                    fontSize={12}
+                    fontSize={vp.legendFont}
                     fontWeight={800}
                   />
                 </Bar>
@@ -599,7 +624,7 @@ export default function ProductDetailView({
                   name="Gasto del mes (S/)"
                   stroke="#38BDF8"
                   strokeWidth={2.5}
-                  dot={{ r: 4, fill: '#38BDF8', stroke: '#FFFFFF', strokeWidth: 1.5 }}
+                  dot={{ r: 4 * vp.scale, fill: '#38BDF8', stroke: '#FFFFFF', strokeWidth: 1.5 }}
                   isAnimationActive={false}
                 />
               </ComposedChart>

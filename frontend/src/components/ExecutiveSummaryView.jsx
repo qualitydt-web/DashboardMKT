@@ -23,6 +23,7 @@ import {
 } from 'recharts';
 import ThemeBadge from './ThemeBadge.jsx';
 import ContosoKpiCard from './ContosoKpiCard.jsx';
+import useViewportScale from '../utils/useViewportScale.js';
 import {
   formatCurrency,
   formatCompactCurrency,
@@ -34,7 +35,8 @@ import {
   getRoiRoasStatus
 } from '../utils/formatters.js';
 
-export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = [], onNavigate }) {
+export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = [], onNavigate, onSelectTheme }) {
+  const vp = useViewportScale();
   const summary = useMemo(() => {
     const totalLeadsCohortes = cohorts.reduce((acc, c) => acc + c.leadsEfectivos, 0);
     const totalLeadsMetaPuro = cohorts.reduce((acc, c) => acc + c.leadsMeta, 0);
@@ -247,24 +249,24 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
         <div className="lg:col-span-5 flex flex-col gap-2.5 min-h-0">
           <div className="flex-1 min-h-0 dashboard-card p-3 flex flex-col">
             <div className="flex items-center justify-between gap-2 mb-1.5 shrink-0">
-              <div>
+              <div className="min-w-0">
                 <h3 className="text-xs font-bold text-[#F1F5F9]">
                   Tendencia Mensual: Inversión vs. Matrículas
                 </h3>
-                <p className="text-[10px] text-[#94A3B8]">
-                  Evolución mensual · Mar–Nov 2026
+                <p className="text-[0.62rem] text-[#94A3B8] truncate" title="Inversión Meta (cortes Mar–Nov · Jun acumula May–Jun) vs. Matrículas mensuales (Ene–Dic)">
+                  Inversión Meta (cortes Mar–Nov · Jun acumula May–Jun) vs. Matrículas (Ene–Dic)
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigate('acquisition')}
-                className="text-[11px] font-semibold text-[#4DA8EC] hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
+                className="text-[0.71rem] font-semibold text-[#4DA8EC] hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
               >
                 Campañas <ArrowRight className="w-3 h-3" />
               </button>
             </div>
 
-            <div className="flex-1 min-h-[170px]">
+            <div className="flex-1 min-h-[11rem]">
               {summary.monthlyTrend.length === 0 ? (
                 <div className="h-full flex items-center justify-center text-xs text-[#94A3B8]">
                   Sin datos mensuales para el filtro seleccionado.
@@ -287,46 +289,64 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
                       </filter>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.10)" vertical={false} />
-                    <XAxis dataKey="mes" tick={{ fontSize: 10, fill: '#CBD5E1' }} axisLine={false} tickLine={false} />
+                    <XAxis dataKey="mes" tick={{ fontSize: vp.tickFont, fill: '#CBD5E1' }} axisLine={false} tickLine={false} />
                     <YAxis
                       yAxisId="left"
                       tickFormatter={v => (v === 0 ? '0' : v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))}
-                      tick={{ fontSize: 10, fill: '#CBD5E1' }}
+                      tick={{ fontSize: vp.tickFont, fill: '#CBD5E1' }}
                       axisLine={false}
                       tickLine={false}
-                      width={38}
+                      width={vp.yAxisWidth}
                     />
                     <YAxis
                       yAxisId="right"
                       orientation="right"
                       allowDecimals={false}
-                      tick={{ fontSize: 10, fill: '#38BDF8' }}
+                      tick={{ fontSize: vp.tickFont, fill: '#38BDF8' }}
                       axisLine={false}
                       tickLine={false}
-                      width={32}
+                      width={vp.yAxisRightWidth}
                     />
                     <Tooltip
                       content={({ active, payload, label }) => {
                         if (!active || !payload?.length) return null;
                         const row = payload[0]?.payload;
+                        const hasSpendCut = (row?.gasto || 0) > 0;
                         return (
-                          <div className="rounded-lg bg-[#0B1124]/95 border border-[#38BDF8]/40 px-3 py-2 text-[11px] text-[#F1F5F9] shadow-xl space-y-0.5 backdrop-blur-md">
+                          <div className="rounded-lg bg-[#0B1124]/95 border border-[#38BDF8]/40 px-3 py-2 text-[0.71rem] text-[#F1F5F9] shadow-xl space-y-0.5 backdrop-blur-md">
                             <div className="font-bold text-[#38BDF8]">{label} 2026</div>
-                            <div>Inversión: <span className="font-mono-num font-bold">{formatCurrency(row?.gasto || 0, 0)}</span></div>
-                            <div>Matrículas: <span className="font-mono-num font-bold text-[#22D3EE]">{formatInt(row?.matriculados || 0)}</span></div>
-                            <div>Leads: <span className="font-mono-num font-semibold text-[#CBD5E1]">{formatInt(row?.leads || 0)}</span> · CPL: <span className="font-mono-num font-bold text-[#4ADE80]">{formatCurrency(row?.cpl || 0, 2)}</span></div>
+                            <div>
+                              Inversión:{' '}
+                              <span className="font-mono-num font-bold">
+                                {hasSpendCut ? formatCurrency(row.gasto, 0) : 'Sin corte mensual en Excel'}
+                              </span>
+                            </div>
+                            <div>
+                              Matrículas:{' '}
+                              <span className="font-mono-num font-bold text-[#22D3EE]">
+                                {formatInt(row?.matriculados || 0)}
+                              </span>
+                            </div>
+                            <div>
+                              Leads: <span className="font-mono-num font-semibold text-[#CBD5E1]">{formatInt(row?.leads || 0)}</span>
+                              {hasSpendCut ? (
+                                <>
+                                  {' '}· CPL: <span className="font-mono-num font-bold text-[#4ADE80]">{formatCurrency(row?.cpl || 0, 2)}</span>
+                                </>
+                              ) : null}
+                            </div>
                           </div>
                         );
                       }}
                     />
-                    <Legend wrapperStyle={{ fontSize: '10.5px', color: '#CBD5E1' }} />
+                    <Legend wrapperStyle={{ fontSize: `${vp.legendFont}px`, color: '#CBD5E1' }} />
                     <Bar
                       yAxisId="left"
                       dataKey="gasto"
                       name="Inversión (S/)"
                       fill="url(#spendBarGrad)"
                       radius={[4, 4, 0, 0]}
-                      barSize={18}
+                      barSize={Math.max(14, Math.round(18 * vp.scale))}
                       isAnimationActive={false}
                     />
                     <Area
@@ -338,7 +358,7 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
                       strokeWidth={2.5}
                       fill="url(#matAreaGrad)"
                       style={{ filter: 'drop-shadow(0 0 6px rgba(34, 211, 238, 0.8))' }}
-                      dot={{ r: 3.5, fill: '#22D3EE', stroke: '#0D1428', strokeWidth: 1.5 }}
+                      dot={{ r: 3.5 * vp.scale, fill: '#22D3EE', stroke: '#0D1428', strokeWidth: 1.5 }}
                       isAnimationActive={false}
                     />
                   </ComposedChart>
@@ -359,7 +379,7 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
                 boxShadow: '0 0 14px rgba(52, 211, 153, 0.12)'
               }}
             >
-              <div className="flex items-center justify-between gap-1 text-[10px] font-semibold text-[#CBD5E1] w-full">
+              <div className="flex items-center justify-between gap-1 text-[0.65rem] font-semibold text-[#CBD5E1] w-full">
                 <span className="inline-flex items-center gap-1 whitespace-nowrap">
                   <Gauge className="w-3 h-3 text-[#34D399] shrink-0" />
                   <span>Salud Acad.</span>
@@ -369,7 +389,7 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
               <div className="mt-1 text-base font-extrabold font-mono-num text-white">
                 {summary.matGreenCount} / {summary.totalPrograms}
               </div>
-              <div className="text-[9.5px] text-[#34D399] font-medium whitespace-nowrap">
+              <div className="text-[0.62rem] text-[#34D399] font-medium whitespace-nowrap">
                 {formatPct(summary.matGreenPct, 0)} · {summary.matRiskCount} riesgo
               </div>
             </button>
@@ -384,7 +404,7 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
                 boxShadow: '0 0 14px rgba(248, 113, 113, 0.12)'
               }}
             >
-              <div className="flex items-center justify-between gap-1 text-[10px] font-semibold text-[#FCA5A5] w-full">
+              <div className="flex items-center justify-between gap-1 text-[0.65rem] font-semibold text-[#FCA5A5] w-full">
                 <span className="inline-flex items-center gap-1 whitespace-nowrap">
                   <Wallet className="w-3 h-3 text-[#F87171] shrink-0" />
                   <span>Sobregiros</span>
@@ -394,7 +414,7 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
               <div className="mt-1 text-base font-extrabold font-mono-num text-white">
                 {summary.overBudgetCount} prog.
               </div>
-              <div className="text-[9.5px] text-[#FCA5A5] font-medium whitespace-nowrap">
+              <div className="text-[0.62rem] text-[#FCA5A5] font-medium whitespace-nowrap">
                 {summary.overBudgetExcess > 0 ? `-${formatCompactCurrency(summary.overBudgetExcess)} exc.` : 'Sin sobregiros'}
               </div>
             </button>
@@ -409,7 +429,7 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
                 boxShadow: '0 0 14px rgba(45, 212, 191, 0.12)'
               }}
             >
-              <div className="flex items-center justify-between gap-1 text-[10px] font-semibold text-[#99F6E4] w-full">
+              <div className="flex items-center justify-between gap-1 text-[0.65rem] font-semibold text-[#99F6E4] w-full">
                 <span className="inline-flex items-center gap-1 whitespace-nowrap">
                   <TrendingUp className="w-3 h-3 text-[#2DD4BF] shrink-0" />
                   <span>ROAS ≥10x</span>
@@ -419,7 +439,7 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
               <div className="mt-1 text-base font-extrabold font-mono-num text-white">
                 {summary.profitableCount} / {summary.activeRoasCount}
               </div>
-              <div className="text-[9.5px] text-[#5EEAD4] font-medium whitespace-nowrap">
+              <div className="text-[0.62rem] text-[#5EEAD4] font-medium whitespace-nowrap">
                 {formatPct(summary.profitablePct, 0)} cartera activa
               </div>
             </button>
@@ -434,16 +454,16 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
                 <h3 className="text-xs font-bold text-[#F1F5F9]">
                   Desempeño por Temática de Producto
                 </h3>
-                <p className="text-[10px] text-[#94A3B8]">
+                <p className="text-[0.65rem] text-[#94A3B8]">
                   Visión consolidada por línea de negocio: Leads, Matrículas, Inversión, Ingreso Real y ROAS
                 </p>
               </div>
-              <span className="text-[10px] font-semibold text-[#94A3B8] shrink-0">
+              <span className="text-[0.65rem] font-semibold text-[#94A3B8] shrink-0">
                 {summary.byTheme.length} temáticas
               </span>
             </div>
 
-            <div className="grid grid-cols-[106px_minmax(40px,1fr)_38px_30px_50px_54px_42px] gap-1.5 items-center text-[9px] font-bold uppercase text-[#94A3B8] border-b border-white/[0.06] pb-1.5 mb-1 shrink-0 px-1">
+            <div className="grid grid-cols-[7.2rem_minmax(2.5rem,1fr)_2.6rem_2.1rem_3.4rem_3.7rem_2.9rem] gap-1.5 items-center text-[0.58rem] font-bold uppercase text-[#94A3B8] border-b border-white/[0.06] pb-1.5 mb-1 shrink-0 px-1">
               <span>Temática</span>
               <span>Ingreso</span>
               <span className="text-right">Leads</span>
@@ -461,8 +481,17 @@ export default function ExecutiveSummaryView({ cohorts = [], monthlySnapshots = 
                 return (
                   <div
                     key={t.tematica}
-                    className="grid grid-cols-[106px_minmax(40px,1fr)_38px_30px_50px_54px_42px] gap-1.5 items-center px-1 py-1.5 border-b border-slate-400/[0.08] last:border-b-0 hover:bg-white/[0.03] text-[10px] transition-colors"
-                    title={`${t.tematica} (${t.programas} prog.) · Leads: ${formatInt(t.leads)} · Matrículas: ${formatInt(t.matriculados)} · Inversión: ${formatCurrency(t.gasto, 0)} · Ingreso: ${formatCurrency(t.ingresoReal, 0)} · ROAS: ${formatRoas(t.roas)}`}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => onSelectTheme?.(t.tematica)}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onSelectTheme?.(t.tematica);
+                      }
+                    }}
+                    className="flex-1 grid grid-cols-[7.2rem_minmax(2.5rem,1fr)_2.6rem_2.1rem_3.4rem_3.7rem_2.9rem] gap-1.5 items-center px-1 py-1 border-b border-slate-400/[0.08] last:border-b-0 hover:bg-white/[0.06] rounded cursor-pointer text-[0.65rem] transition-colors"
+                    title={`${t.tematica} (${t.programas} prog.) · Leads: ${formatInt(t.leads)} · Matrículas: ${formatInt(t.matriculados)} · Inversión: ${formatCurrency(t.gasto, 0)} · Ingreso: ${formatCurrency(t.ingresoReal, 0)} · ROAS: ${formatRoas(t.roas)} · Clic para ver cursos en Semáforo`}
                   >
                     <div className="min-w-0">
                       <ThemeBadge tematica={t.tematica} color={t.color} />

@@ -1,28 +1,38 @@
 {
-  "activeMode": "local_folder",
+  "activeYear": 2026,
+  "availableYears": [2026, 2027],
+  "activeMode": "cloud_hybrid",
   "watchRealTime": true,
-  "autoRefreshMinutes": 5,
+  "autoRefreshMinutes": 1440,
+  "paths": {
+    "historicoForDir": "H:\\Unidades compartidas\\IC - CALIDAD PUCP\\FOR\\VTA\\1. GESTIÓN COMERCIAL\\HISTÓRICO DE VENTAS",
+    "reporteVentasDir": "H:\\Unidades compartidas\\IC - CALIDAD PUCP\\FOR\\VTA\\1. GESTIÓN COMERCIAL\\REPORTE Y TABLERO DE VENTAS",
+    "tematicasPath": "D:\\4-DESARROLLO-PUCP\\7-Dashboard\\Productos con temáticas_2026.xlsx",
+    "programacionDir": "D:\\4-DESARROLLO-PUCP\\7-Dashboard",
+    "presupuestoExcelPath": "D:\\4-DESARROLLO-PUCP\\7-Dashboard\\SystemDash\\backend\\data\\CONVERSIONES META 4 - V3.xlsx",
+    "consolidadoOutputDir": "D:\\OneDrive-CalidadPUCP\\OneDrive - Instituto para la Calidad PUCP\\Marketing Calidad - Documentos\\MKT\\6. EJECUCIÓN\\1. Redes\\Control de leads",
+    "localFallbackDir": "./data"
+  },
+  "pollingMinutes": {
+    "meta": 1440,
+    "canvas": 1440,
+    "excels": 1440,
+    "consolidadoExcel": 60
+  },
+  "rules": {
+    "includeZeroStudentSales": true,
+    "backupMaxFiles": 65,
+    "metaAutoEnabled": true,
+    "canvasAutoEnabled": true
+  },
   "localFolder": {
-    "label": "Carpeta Local Activa (Desarrollo PUCP)",
+    "label": "Carpeta Local Activa (Respaldo)",
     "directoryPath": "./data",
     "files": {
-      "conversionesMeta": "CONVERSIONES META 4 - V2.xlsx",
+      "conversionesMeta": "CONVERSIONES META 4 - V3.xlsx",
       "leadsMensuales": "IQ PUCP - LEADS Programa activos 2026.xlsx",
       "historicoFor": "FOR - Histórico de resultado.xlsx",
-      "productosTematicas": "Productos con temáticas.xlsx"
+      "productosTematicas": "Productos con temáticas_2026.xlsx"
     }
-  },
-  "onedriveDesktop": {
-    "enabled": false,
-    "label": "OneDrive Desktop / SharePoint Sincronizado",
-    "directoryPath": "",
-    "sharepointWebUrl": "https://calidadpucp.sharepoint.com/:x:/s/PortalFOR/IQAJi4hMiuU2SInDoQoOulZPARwWE9M6Ho5PypkjUo0HV-s?e=2DZeob"
-  },
-  "googleDriveDesktop": {
-    "enabled": false,
-    "label": "Google Drive Desktop / Google Sheets",
-    "directoryPath": "",
-    "googleSheetId": "1CHW0Y8ofM41wW_WOjKAEkHnfw-zVd3Q6",
-    "googleSheetUrl": "https://docs.google.com/spreadsheets/d/1CHW0Y8ofM41wW_WOjKAEkHnfw-zVd3Q6/edit?gid=772045297#gid=772045297"
   }
 }

@@ -62,9 +62,9 @@ export default function ContosoKpiCard({
       {/* Cabecera: Título + Ícono luminoso */}
       <div className="flex items-start justify-between gap-1.5">
         <div className="min-w-0 flex-1">
-          <div className="text-[10.5px] xl:text-[11px] font-medium text-[#94A3B8] truncate" title={title}>{title}</div>
+          <div className="text-[0.7rem] font-medium text-[#94A3B8] truncate" title={title}>{title}</div>
           <div
-            className="mt-1 text-base lg:text-lg xl:text-[22px] font-bold font-mono-num text-white leading-none tracking-tight whitespace-nowrap"
+            className="mt-1 text-lg xl:text-[1.4rem] font-bold font-mono-num text-white leading-none tracking-tight whitespace-nowrap"
             style={{ textShadow: '0 0 16px rgba(255, 255, 255, 0.15)' }}
           >
             {value}
@@ -89,7 +89,7 @@ export default function ContosoKpiCard({
         <div className="min-w-0 leading-tight">
           {subLabel && (
             <div
-              className="text-[10px] xl:text-[10.5px] font-semibold whitespace-nowrap"
+              className="text-[0.66rem] font-semibold whitespace-nowrap"
               style={{ color: subColor }}
               title={subLabel}
             >
@@ -97,7 +97,7 @@ export default function ContosoKpiCard({
             </div>
           )}
           {extraSubLabel && (
-            <div className="text-[9.5px] xl:text-[10px] text-[#94A3B8] font-mono-num whitespace-nowrap mt-0.5">
+            <div className="text-[0.62rem] text-[#94A3B8] font-mono-num whitespace-nowrap mt-0.5">
               {extraSubLabel}
             </div>
           )}
@@ -106,7 +106,7 @@ export default function ContosoKpiCard({
         {segments.length > 0 && (
           <svg
             viewBox="0 0 98 28"
-            className="w-[34px] xl:w-[46px] h-[16px] xl:h-[18px] shrink-0 overflow-visible"
+            className="w-[2.6rem] h-[1.15rem] shrink-0 overflow-visible"
             style={{ filter: `drop-shadow(0 0 4px rgba(${rgb}, 0.6))` }}
             aria-hidden="true"
           >

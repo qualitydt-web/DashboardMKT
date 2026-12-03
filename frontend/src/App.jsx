@@ -13,16 +13,22 @@ import {
   Menu,
   ShieldCheck,
   Radio,
-  SlidersHorizontal
+  SlidersHorizontal,
+  Share2,
+  Settings,
+  Clock
 } from 'lucide-react';
 import FilterPanel from './components/FilterPanel.jsx';
 import ExecutiveSummaryView from './components/ExecutiveSummaryView.jsx';
 import SemaforoView from './components/SemaforoView.jsx';
 import ProductDetailView from './components/ProductDetailView.jsx';
 import AcquisitionView from './components/AcquisitionView.jsx';
+import CampaignProductDetailView from './components/CampaignProductDetailView.jsx';
 import ProfitabilityView from './components/ProfitabilityView.jsx';
 import InvestmentControlView from './components/InvestmentControlView.jsx';
 import ProgramPerformanceView from './components/ProgramPerformanceView.jsx';
+import MetaAdsView from './components/MetaAdsView.jsx';
+import SettingsView from './components/SettingsView.jsx';
 import DataSourcesModal from './components/DataSourcesModal.jsx';
 import { classifyTematicaFallback } from './utils/formatters.js';
 import { hasComparableReturn } from './utils/dashboardMetrics.js';
@@ -109,6 +115,20 @@ const NAV_MODULES = [
     title: 'Desempeño de Programas (2023–2026)',
     subtitle: 'Resultados por ciclo lectivo, año, sesión y temática',
     icon: GraduationCap
+  },
+  {
+    id: 'meta',
+    label: 'Meta',
+    title: 'Meta Ads · Analítica de Pauta en Vivo',
+    subtitle: 'Rendimiento mensual, ubicaciones, demografía, creativos y auditoría API',
+    icon: Share2
+  },
+  {
+    id: 'settings',
+    label: 'Configuración',
+    title: 'Configuración y Automatización ETL',
+    subtitle: 'Año activo, rutas OneDrive/Drive, tokens cifrados, polling y backups SQLite/Excel',
+    icon: Settings
   }
 ];
 
@@ -130,7 +150,9 @@ const INITIAL_FILTERS = {
 export default function App() {
   const [activeModule, setActiveModule] = useState('executive');
   const [semaforoMes, setSemaforoMes] = useState('ACUMULADO');
+  const [semaforoTematica, setSemaforoTematica] = useState('ALL');
   const [selectedProductCode, setSelectedProductCode] = useState(null);
+  const [productDetailOrigin, setProductDetailOrigin] = useState('semaforo');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [filterPanelCollapsed, setFilterPanelCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -193,11 +215,14 @@ export default function App() {
   const handleManualReload = async () => {
     setRefreshing(true);
     try {
-      const res = await fetch('/api/reload', { method: 'POST' });
+      const res = await fetch('/api/sync/all', { method: 'POST' });
       const json = await res.json();
       if (json.ok) {
-        setDataset(enrichDatasetIfNeeded(json.dataset));
-        setSyncHistory(json.syncHistory || []);
+        if (json.dataset) setDataset(enrichDatasetIfNeeded(json.dataset));
+        if (json.state?.config) setConfig(json.state.config);
+        if (json.state?.syncHistory) setSyncHistory(json.state.syncHistory);
+        setLastLiveToast('Sincronización completa actualizada');
+        setTimeout(() => setLastLiveToast(null), 4000);
       }
     } finally {
       setRefreshing(false);
@@ -260,9 +285,9 @@ export default function App() {
         if (filters.tipo !== 'ALL' && c.tipo !== filters.tipo) return false;
       }
       if (activeModule === 'profitability') {
-        if (filters.roiScope !== 'all' && !hasComparableReturn(c)) return false;
-        if (filters.roiScope === 'roi_green' && c.roas < 10) return false;
-        if (filters.roiScope === 'roi_red' && c.roas >= 10) return false;
+        if (filters.roiScope === 'comparable' && !hasComparableReturn(c)) return false;
+        if (filters.roiScope === 'roi_green' && (!hasComparableReturn(c) || c.roas < 10)) return false;
+        if (filters.roiScope === 'roi_red' && (!hasComparableReturn(c) || c.roas >= 10)) return false;
       }
       if (activeModule === 'investment') {
         if (filters.budgetScope === 'over_budget' && c.estadoPresupuesto !== 'Sobregiro') return false;
@@ -380,6 +405,14 @@ export default function App() {
   }, [dataset, filters, activeModule]);
 
   const isSemaforoFlow = activeModule === 'semaforo' || activeModule === 'product_detail';
+  const hideSideFilters =
+    isSemaforoFlow ||
+    activeModule === 'profitability' ||
+    activeModule === 'investment' ||
+    activeModule === 'acquisition' ||
+    activeModule === 'campaign_detail' ||
+    activeModule === 'meta' ||
+    activeModule === 'settings';
   const currentModuleObj =
     activeModule === 'product_detail'
       ? {
@@ -388,22 +421,48 @@ export default function App() {
           title: `Detalle de Producto · ${selectedProductCode || ''}`,
           subtitle: 'Evolución mensual de inversión, CPL, matrícula y presupuesto anual'
         }
+      : activeModule === 'campaign_detail'
+      ? {
+          id: 'campaign_detail',
+          label: 'Detalle de Campañas',
+          title: `Detalle de Campañas · ${selectedProductCode || ''}`,
+          subtitle: 'Embudo de captación, CPL mensual y origen Formulario / WhatsApp'
+        }
       : NAV_MODULES.find(m => m.id === activeModule) || NAV_MODULES[0];
 
-  const handleOpenProductDetail = useCallback((code, mesKey) => {
+  const handleOpenProductDetail = useCallback((code, mesKey, originModule = 'semaforo') => {
     setSelectedProductCode(code);
     if (mesKey) setSemaforoMes(mesKey);
+    setProductDetailOrigin(originModule);
     setActiveModule('product_detail');
   }, []);
 
+  const handleOpenCampaignProductDetail = useCallback(code => {
+    setSelectedProductCode(code);
+    setActiveModule('campaign_detail');
+  }, []);
+
+  const activeYear = Number(config?.activeYear || dataset?.activeYear) || 2026;
+  const lastUpdateFormatted = useMemo(() => {
+    if (!dataset?.generatedAt) return 'Sincronizando...';
+    const dt = new Date(dataset.generatedAt);
+    if (Number.isNaN(dt.getTime())) return '—';
+    const pad = n => String(n).padStart(2, '0');
+    return `${pad(dt.getDate())}/${pad(dt.getMonth() + 1)}/${dt.getFullYear()} ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+  }, [dataset?.generatedAt]);
+
   const modeLabel =
-    config?.activeMode === 'onedrive_desktop'
+    dataset?.sourceMeta?.usingSqliteFallback
+      ? 'Respaldo SQLite'
+      : config?.activeMode === 'cloud_hybrid'
+      ? `Cloud + APIs (${activeYear})`
+      : config?.activeMode === 'onedrive_desktop'
       ? 'OneDrive Desktop'
       : config?.activeMode === 'gdrive_desktop'
       ? 'Google Drive Desktop'
       : config?.activeMode === 'cloud_url'
       ? 'Cloud URL Sync'
-      : 'Excel V2 Local';
+      : 'Excel V3 Local';
 
   return (
     <div className="min-h-screen lg:h-screen lg:overflow-hidden flex bg-[#1D233A] text-[#F1F5F9]">
@@ -417,8 +476,8 @@ export default function App() {
       {/* Barra lateral glassmorphism */}
       <aside
         className={`fixed lg:relative inset-y-0 left-0 z-40 bg-[#0D142B] border-r border-white/[0.07] text-[#F1F5F9] flex flex-col justify-between transition-all duration-200 shrink-0 overflow-hidden ${
-          sidebarCollapsed ? 'lg:w-[72px]' : 'lg:w-[224px]'
-        } ${mobileMenuOpen ? 'translate-x-0 w-[224px]' : '-translate-x-full lg:translate-x-0'}`}
+          sidebarCollapsed ? 'lg:w-[4.5rem]' : 'lg:w-[14rem]'
+        } ${mobileMenuOpen ? 'translate-x-0 w-[14rem]' : '-translate-x-full lg:translate-x-0'}`}
       >
         <div
           className="pointer-events-none absolute -bottom-12 -left-12 w-60 h-60 rounded-full bg-[#38BDF8]/10 blur-2xl"
@@ -428,13 +487,13 @@ export default function App() {
         <div className="relative z-10 flex flex-col flex-1">
           <div className="px-3.5 py-4 border-b border-white/[0.06] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 overflow-hidden">
-              <div className="w-9 h-9 rounded-full border border-white/60 bg-[#141E3E] text-[#F1F5F9] font-black text-[11px] flex items-center justify-center shrink-0 tracking-tight">
+              <div className="w-9 h-9 rounded-full border border-white/60 bg-[#141E3E] text-[#F1F5F9] font-black text-[0.7rem] flex items-center justify-center shrink-0 tracking-tight">
                 PUCP
               </div>
               {!sidebarCollapsed && (
                 <div className="leading-tight min-w-0">
                   <div className="text-sm font-bold tracking-wide text-[#F1F5F9]">PUCP</div>
-                  <div className="text-[10px] text-[#94A3B8] font-medium whitespace-nowrap">Instituto para la Calidad</div>
+                  <div className="text-[0.65rem] text-[#94A3B8] font-medium whitespace-nowrap">Instituto para la Calidad</div>
                 </div>
               )}
             </div>
@@ -453,7 +512,8 @@ export default function App() {
               const Icon = mod.icon;
               const active =
                 activeModule === mod.id ||
-                (mod.id === 'semaforo' && activeModule === 'product_detail');
+                (activeModule === 'product_detail' && mod.id === productDetailOrigin) ||
+                (activeModule === 'campaign_detail' && mod.id === 'acquisition');
               return (
                 <button
                   key={mod.id}
@@ -478,21 +538,23 @@ export default function App() {
         </div>
 
         {!sidebarCollapsed && (
-          <div className="relative z-10 p-3 m-2.5 rounded-xl bg-[#121A36]/90 border border-white/[0.07] space-y-2 text-[11px]">
+          <div className="relative z-10 p-3 m-2.5 rounded-xl bg-[#121A36]/90 border border-white/[0.07] space-y-2 text-[0.7rem]">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-[#F1F5F9]">Fuente Activa</span>
-              <span className="px-1.5 py-0.5 rounded-[4px] bg-[#38BDF8]/15 text-[#7DD3FC] border border-[#38BDF8]/25 text-[9px] font-bold">META V2</span>
+              <span className="px-1.5 py-0.5 rounded-[4px] bg-[#38BDF8]/15 text-[#7DD3FC] border border-[#38BDF8]/25 text-[0.6rem] font-bold">
+                {activeYear} · APIs
+              </span>
             </div>
-            <p className="text-[#94A3B8] text-[10px] leading-snug">
-              Conectado a CONVERSIONES META 4 - V2 en tiempo real.
+            <p className="text-[#94A3B8] text-[0.65rem] leading-snug">
+              Drive / OneDrive + Meta Ads & Canvas LMS con respaldo SQLite.
             </p>
             <button
               type="button"
-              onClick={() => setSourcesModalOpen(true)}
+              onClick={() => setActiveModule('settings')}
               className="w-full py-1.5 px-2.5 rounded-lg btn-secondary-sidebar font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
             >
-              <Database className="w-3.5 h-3.5" />
-              <span>Configurar OneDrive / Drive</span>
+              <Settings className="w-3.5 h-3.5" />
+              <span>Configuración y Rutas</span>
             </button>
           </div>
         )}
@@ -518,7 +580,7 @@ export default function App() {
               <h1 className="text-sm sm:text-base font-bold text-[#F1F5F9] truncate leading-tight">
                 {currentModuleObj.title}
               </h1>
-              <p className="text-[11px] text-[#94A3B8] truncate">{currentModuleObj.subtitle}</p>
+              <p className="text-[0.7rem] text-[#94A3B8] truncate">{currentModuleObj.subtitle}</p>
             </div>
           </div>
 
@@ -529,7 +591,24 @@ export default function App() {
               </span>
             )}
 
-            {!isSemaforoFlow && (
+            <div
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[6px] border border-white/10 bg-[#131B36] text-[0.7rem] font-medium text-slate-200"
+              title="Fecha y hora de la última actualización de datos"
+            >
+              <Clock className="w-3.5 h-3.5 text-[#38BDF8]" />
+              <span>Últ. act.: <strong className="font-mono-num text-white">{lastUpdateFormatted}</strong></span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setActiveModule('settings')}
+              className="hidden md:inline-flex items-center gap-1 px-2 py-1.5 rounded-[6px] border border-[#38BDF8]/30 bg-[#38BDF8]/10 hover:bg-[#38BDF8]/20 text-[0.7rem] font-bold text-[#7DD3FC] transition cursor-pointer"
+              title="Cambiar año del dashboard en Configuración"
+            >
+              <span>Año {activeYear}</span>
+            </button>
+
+            {!hideSideFilters && (
               <button
                 type="button"
                 onClick={() => setFilterPanelCollapsed(v => !v)}
@@ -549,7 +628,7 @@ export default function App() {
             >
               <Radio className={`w-3.5 h-3.5 ${liveConnected ? 'text-[#4ADE80]' : 'text-[#FBBF24]'}`} />
               <span className="hidden sm:inline">{modeLabel}</span>
-              <span className="px-1.5 py-0.5 rounded-[4px] bg-[#4DA8EC]/15 text-[#93C5FD] border border-[#4DA8EC]/25 text-[10px] font-mono-num flex items-center gap-1">
+              <span className="px-1.5 py-0.5 rounded-[4px] bg-[#4DA8EC]/15 text-[#93C5FD] border border-[#4DA8EC]/25 text-[0.65rem] font-mono-num flex items-center gap-1">
                 <ShieldCheck className="w-3 h-3" />
                 {dataset?.auditFindings?.length || 0}
               </span>
@@ -569,7 +648,7 @@ export default function App() {
 
         {/* Panel Vertical Contextual de Filtros + Canvas de Precisión PUCP */}
         <div className="flex-1 flex flex-col lg:flex-row min-w-0 min-h-0 overflow-hidden dashboard-canvas lg:rounded-tl-2xl lg:border-t lg:border-l border-white/[0.06]">
-          {!isSemaforoFlow && (
+          {!hideSideFilters && (
             <FilterPanel
               activeModule={activeModule}
               filters={filters}
@@ -586,7 +665,7 @@ export default function App() {
               <div className="h-full flex flex-col items-center justify-center gap-3 text-slate-200">
                 <RefreshCw className="w-7 h-7 animate-spin text-[#38BDF8]" />
                 <p className="text-sm font-medium">
-                  Procesando CONVERSIONES META 4 - V2 y bases académicas PUCP...
+                  Procesando CONVERSIONES META 4 - V3 y bases académicas PUCP...
                 </p>
               </div>
             ) : (
@@ -596,10 +675,18 @@ export default function App() {
                     cohorts={filteredCohorts}
                     monthlySnapshots={filteredMonthly}
                     onNavigate={module => {
-                      if (module === 'semaforo') setSemaforoMes('ACUMULADO');
+                      if (module === 'semaforo') {
+                        setSemaforoMes('ACUMULADO');
+                        setSemaforoTematica('ALL');
+                      }
                       if (module === 'investment') setFilters(prev => ({ ...prev, budgetScope: 'all' }));
                       if (module === 'profitability') setFilters(prev => ({ ...prev, roiScope: 'all' }));
                       setActiveModule(module);
+                    }}
+                    onSelectTheme={tematica => {
+                      setSemaforoMes('ACUMULADO');
+                      setSemaforoTematica(tematica || 'ALL');
+                      setActiveModule('semaforo');
                     }}
                   />
                 )}
@@ -610,6 +697,8 @@ export default function App() {
                     catalogs={dataset?.filterCatalogs}
                     selectedMes={semaforoMes}
                     onSelectMes={setSemaforoMes}
+                    selectedTematica={semaforoTematica}
+                    onSelectTematica={setSemaforoTematica}
                     onSelectProduct={handleOpenProductDetail}
                   />
                 )}
@@ -618,8 +707,9 @@ export default function App() {
                     productCode={selectedProductCode || dataset?.cohorts?.[0]?.codificacion}
                     selectedMes={semaforoMes}
                     onSelectMes={setSemaforoMes}
-                    onSelectProduct={handleOpenProductDetail}
-                    onBack={() => setActiveModule('semaforo')}
+                    onSelectProduct={code => handleOpenProductDetail(code, semaforoMes, productDetailOrigin)}
+                    onBack={() => setActiveModule(productDetailOrigin || 'semaforo')}
+                    backLabel={productDetailOrigin === 'investment' ? 'Control de Inversión' : 'Semáforo'}
                     cohorts={dataset?.cohorts || []}
                     monthlySnapshots={dataset?.monthlySnapshots || []}
                   />
@@ -629,18 +719,63 @@ export default function App() {
                     cohorts={filteredCohorts}
                     campaigns={filteredCampaigns}
                     monthlySnapshots={filteredMonthly}
+                    catalogs={dataset?.filterCatalogs}
+                    filters={filters}
+                    setFilters={setFilters}
+                    onResetFilters={() => setFilters(INITIAL_FILTERS)}
+                    onSelectProduct={handleOpenCampaignProductDetail}
                     showPortfolioMetrics={filters.canal === 'ALL' && !filters.search.trim()}
                   />
                 )}
+                {activeModule === 'campaign_detail' && (
+                  <CampaignProductDetailView
+                    productCode={selectedProductCode || dataset?.cohorts?.[0]?.codificacion}
+                    cohorts={dataset?.cohorts || []}
+                    campaigns={dataset?.campaigns || []}
+                    monthlySnapshots={dataset?.monthlySnapshots || []}
+                    onSelectProduct={handleOpenCampaignProductDetail}
+                    onBack={() => setActiveModule('acquisition')}
+                  />
+                )}
                 {activeModule === 'profitability' && (
-                  <ProfitabilityView cohorts={filteredCohorts} />
+                  <ProfitabilityView
+                    cohorts={filteredCohorts}
+                    allCohorts={dataset?.cohorts || []}
+                    monthlySnapshots={dataset?.monthlySnapshots || []}
+                    catalogs={dataset?.filterCatalogs}
+                    filters={filters}
+                    setFilters={setFilters}
+                    onResetFilters={() => setFilters(INITIAL_FILTERS)}
+                  />
                 )}
                 {activeModule === 'investment' && (
-                  <InvestmentControlView cohorts={filteredCohorts} />
+                  <InvestmentControlView
+                    cohorts={filteredCohorts}
+                    allCohorts={dataset?.cohorts || []}
+                    catalogs={dataset?.filterCatalogs}
+                    filters={filters}
+                    setFilters={setFilters}
+                    onResetFilters={() => setFilters(INITIAL_FILTERS)}
+                    onSelectProduct={code => handleOpenProductDetail(code, 'ACUMULADO', 'investment')}
+                  />
                 )}
                 {activeModule === 'performance' && (
                   <ProgramPerformanceView
                     filteredHistory={filteredHistory}
+                  />
+                )}
+                {activeModule === 'meta' && (
+                  <MetaAdsView
+                    activeYear={activeYear}
+                    onGoToSettings={() => setActiveModule('settings')}
+                  />
+                )}
+                {activeModule === 'settings' && (
+                  <SettingsView
+                    onDatasetUpdated={(nextDs, nextCfg) => {
+                      if (nextDs) setDataset(enrichDatasetIfNeeded(nextDs));
+                      if (nextCfg) setConfig(nextCfg);
+                    }}
                   />
                 )}
               </>

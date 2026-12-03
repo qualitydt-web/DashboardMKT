@@ -5,9 +5,15 @@ backend/node_modules/
 dist/
 frontend/dist/
 
-# Variables de entorno y logs
+# Variables de entorno, secretos encriptados, SQLite, Excels de datos y backups
 .env
 .env.local
+backend/.env
+backend/config/secrets.enc.json
+backend/data/*.xlsx
+backend/data/*.sqlite*
+backend/data/backups_db/
+backend/data/exports/
 *.log
 
 # Temporales de Excel y SO
